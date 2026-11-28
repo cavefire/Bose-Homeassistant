@@ -62,3 +62,43 @@ async def test_fetch_speaker_info_gives_up_on_a_silent_speaker(monkeypatch):
             await async_fetch_speaker_info(None, "1.2.3.4")
 
     assert FakeFlowSpeaker.instances[0].disconnected
+
+
+class FakeBrowser:
+    """A zeroconf ServiceBrowser that remembers whether it was cancelled."""
+
+    instances: list = []
+
+    def __init__(self, zeroconf, service_type, handlers) -> None:
+        """Start browsing."""
+        self.cancelled = False
+        FakeBrowser.instances.append(self)
+
+    def cancel(self) -> None:
+        """Stop browsing."""
+        self.cancelled = True
+
+
+async def test_discovery_stops_its_browser(monkeypatch):
+    """Every discovery cancels its browser instead of leaking its thread (#123)."""
+    FakeBrowser.instances.clear()
+    monkeypatch.setattr(config_flow, "ServiceBrowser", FakeBrowser)
+    monkeypatch.setattr(config_flow.time, "sleep", lambda seconds: None)
+
+    async def shared_zeroconf(hass):
+        return object()
+
+    monkeypatch.setattr(
+        config_flow.homeassistant.components.zeroconf,
+        "async_get_instance",
+        shared_zeroconf,
+    )
+
+    class Hass:
+        async def async_add_executor_job(self, func, *args):
+            return func(*args)
+
+    for _ in range(3):
+        assert await config_flow.Discover_Bose_Devices(Hass()) == []
+
+    assert [b.cancelled for b in FakeBrowser.instances] == [True, True, True]
