@@ -62,3 +62,52 @@ async def test_fetch_speaker_info_gives_up_on_a_silent_speaker(monkeypatch):
             await async_fetch_speaker_info(None, "1.2.3.4")
 
     assert FakeFlowSpeaker.instances[0].disconnected
+
+
+class FakeConfigEntries:
+    """The parts of hass.config_entries the options flow uses."""
+
+    def __init__(self, entry) -> None:
+        """Hold one entry."""
+        self.entry = entry
+
+    def async_get_known_entry(self, entry_id):
+        """Return the entry."""
+        assert entry_id == self.entry.entry_id
+        return self.entry
+
+    def async_update_entry(self, entry, options):
+        """Store options and report whether they changed, like Home Assistant."""
+        changed = entry.options != options
+        entry.options = options
+        return changed
+
+
+@pytest.mark.parametrize(
+    ("new_options", "signals"),
+    [
+        pytest.param({"rename_TV": "Fernseher"}, 1, id="changed"),
+        pytest.param({}, 0, id="unchanged"),
+    ],
+)
+async def test_saving_options_notifies_the_media_player(
+    monkeypatch, new_options: dict, signals: int
+):
+    """Saved option changes are announced with a signal instead of an update listener."""
+    from types import SimpleNamespace
+
+    from bose.const import SIGNAL_OPTIONS_UPDATED
+
+    sent = []
+    monkeypatch.setattr(
+        config_flow, "async_dispatcher_send", lambda hass, signal: sent.append(signal)
+    )
+    entry = SimpleNamespace(entry_id="entry-1", options={})
+    flow = config_flow.BoseOptionsFlowHandler(entry)
+    flow.hass = SimpleNamespace(config_entries=FakeConfigEntries(entry))
+    flow.handler = "entry-1"
+
+    flow._async_save_options(new_options)  # noqa: SLF001
+
+    assert entry.options == new_options
+    assert sent == [SIGNAL_OPTIONS_UPDATED.format("entry-1")] * signals
