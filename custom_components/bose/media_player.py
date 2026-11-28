@@ -106,8 +106,6 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
         self._source_renames: dict[str, str] = {}
         self._config_entry = config_entry
 
-        speaker.attach_receiver(self.parse_message)
-
         hass.async_create_task(self.async_update())
 
         if "media_entities" not in hass.data[DOMAIN]:
@@ -258,7 +256,7 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
                 "Failed to get playback info from linked player %s: %s", entity_id, err
             )
 
-    def parse_message(self, data):
+    def _parse_message(self, data):
         """Parse the message from the speaker."""
 
         resource = data.get("header", {}).get("resource")
