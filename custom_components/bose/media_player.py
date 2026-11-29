@@ -28,11 +28,17 @@ from homeassistant.components.media_player import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 import homeassistant.helpers.entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from .const import _LOGGER, CONF_CHROMECAST_AUTO_ENABLE, DOMAIN
+from .const import (
+    _LOGGER,
+    CONF_CHROMECAST_AUTO_ENABLE,
+    DOMAIN,
+    SIGNAL_OPTIONS_UPDATED,
+)
 from .coordinator import BoseCoordinator
 from .entity import BoseBaseEntity
 
@@ -118,11 +124,20 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
 
         self._load_linked_media_players()
 
-        config_entry.async_on_unload(
-            config_entry.add_update_listener(self._async_options_updated)
-        )
-
         self._setup_linked_player_listeners()
+
+    async def async_added_to_hass(self) -> None:
+        """Follow option changes made in the options flow."""
+        await super().async_added_to_hass()
+        # Not an update listener: those also fire for every token refresh, and
+        # Home Assistant only allows them for scheduling a reload.
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                SIGNAL_OPTIONS_UPDATED.format(self._config_entry.entry_id),
+                self._async_options_updated,
+            )
+        )
 
     def _load_linked_media_players(self) -> None:
         """Load linked media players and source renames from config entry options."""
@@ -188,9 +203,7 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
                 )
             )
 
-    async def _async_options_updated(
-        self, hass: HomeAssistant, config_entry: ConfigEntry
-    ) -> None:
+    async def _async_options_updated(self) -> None:
         """Handle options update."""
         self._load_linked_media_players()
         self._setup_linked_player_listeners()
