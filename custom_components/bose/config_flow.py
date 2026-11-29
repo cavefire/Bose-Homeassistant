@@ -92,6 +92,8 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._auth = None
         self._discovered_device = None
         self._reauth_entry = None
+        # Why the last login failed, shown in the form (issues #126, #131).
+        self._login_failure_reason: str | None = None
 
     @staticmethod
     @callback
@@ -127,7 +129,7 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     _LOGGER.exception("Unexpected error", exc_info=e)
                     errors["base"] = "auth_failed"
             else:
-                errors["base"] = "auth_failed"
+                errors["base"] = self._login_error()
 
         # Perform discovery to populate the dropdown
         if not self.discovered_ips:
@@ -161,7 +163,10 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
         return self.async_show_form(
-            step_id="user", data_schema=data_schema, errors=errors
+            step_id="user",
+            data_schema=data_schema,
+            errors=errors,
+            description_placeholders={"reason": self._login_failure_reason or ""},
         )
 
     async def async_step_manual_ip(self, user_input=None) -> ConfigFlowResult:
@@ -218,12 +223,14 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     def _login(self, email, password):
         """Authenticate and retrieve the control token."""
+        self._login_failure_reason = None
         try:
             _LOGGER.debug("Starting login process for %s", email)
             self._auth = BoseAuth()
             result = self._auth.getControlToken(email, password, forceNew=True)
-        except Exception:
+        except Exception as err:
             _LOGGER.exception("Failed to get control token for %s", email)
+            self._login_failure_reason = str(err).replace(email, "<email>") or None
             return None
         else:
             _LOGGER.info("Login successful for %s", email)
@@ -231,6 +238,10 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 "Login result keys: %s", list(result.keys()) if result else None
             )
             return result
+
+    def _login_error(self) -> str:
+        """Return the form error for a failed login."""
+        return "login_failed" if self._login_failure_reason else "auth_failed"
 
     async def _get_device_info(self, mail, password, ip):
         """Get the device info."""
@@ -356,7 +367,7 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     _LOGGER.exception("Unexpected error", exc_info=e)
                     errors["base"] = "auth_failed"
             else:
-                errors["base"] = "auth_failed"
+                errors["base"] = self._login_error()
 
         data_schema = vol.Schema(
             {
@@ -372,6 +383,7 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             description_placeholders={
                 "name": self._discovered_device["name"],
                 "ip": self._discovered_device["ip"],
+                "reason": self._login_failure_reason or "",
             },
         )
 
@@ -489,7 +501,7 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     login_response is not None,
                     self._auth is not None,
                 )
-                errors["base"] = "auth_failed"
+                errors["base"] = self._login_error()
 
         data_schema = vol.Schema(
             {
@@ -504,6 +516,7 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
             description_placeholders={
                 "device_name": self._reauth_entry.data.get("name", "Bose Device"),
+                "reason": self._login_failure_reason or "",
             },
         )
 

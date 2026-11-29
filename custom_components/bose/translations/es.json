@@ -12,7 +12,8 @@
       "wrong_account": "La cuenta que ingresaste no coincide con la cuenta utilizada al configurar este dispositivo. Por favor, usa la misma cuenta."
     },
     "error": {
-      "auth_failed": "La autenticación con tu cuenta BOSE ha fallado. Verifica tu dirección de correo electrónico y tu contraseña."
+      "auth_failed": "La autenticación con tu cuenta BOSE ha fallado. Verifica tu dirección de correo electrónico y tu contraseña.",
+      "login_failed": "No se pudo iniciar sesión en tu cuenta de Bose: {reason}"
     },
     "step": {
       "user": {
