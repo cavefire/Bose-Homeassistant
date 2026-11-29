@@ -112,11 +112,12 @@
         "state": {
           "cec_active": "Predefinito (CEC attivo)",
           "cec_inactive": "Spento (CEC inattivo)",
-          "option2": "Opzione 2 (TV più vecchi)",
-          "option3": "Opzione 3 (il telecomando non accende la TV)",
-          "option4": "Opzione 4 (nessun audio dalla TV tramite soundbar)",
-          "option5": "Opzione 5 (la TV non ha audio)",
-          "option6": "Opzione 6 (la soundbar rimane accesa)"
+          "option2": "Opzione 2 (risolve la maggior parte dei problemi con dispositivi più vecchi)",
+          "option3": "Opzione 3 (il telecomando della TV non accende la soundbar)",
+          "option4": "Opzione 4 (la TV riproduce l'audio dai propri altoparlanti)",
+          "option5": "Opzione 5 (nessun audio dopo aver ricollegato la porta HDMI della TV)",
+          "option6": "Opzione 6 (la TV si riaccende dopo lo spegnimento)",
+          "option7": "Opzione 7 (soundbar e TV non si accendono/spengono insieme)"
         }
       },
       "dual_mono": {

@@ -22,6 +22,21 @@ class BoseBaseEntity(Entity):
 
         self._attr_has_entity_name = True
 
+    async def async_added_to_hass(self) -> None:
+        """Receive the speaker's notifications while the entity is in Home Assistant.
+
+        Disabled entities are never added, and writing their state from a
+        notification raised inside pybose's receiver loop, which then stopped
+        all updates (issue #128).
+        """
+        await super().async_added_to_hass()
+        handler = getattr(self, "_parse_message", None)
+        if handler is None:
+            return
+        speaker = self.speaker
+        receiver_id = speaker.attach_receiver(handler)
+        self.async_on_remove(lambda: speaker.detach_receiver(receiver_id))
+
     @cached_property
     def device_info(self) -> DeviceInfo:
         """Return the device info of the entity."""

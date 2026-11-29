@@ -51,6 +51,7 @@ async def test_push_restores_availability():
     speaker = FakeSpeaker()
     entity = _audio_select(speaker)
     entity._attr_available = False  # noqa: SLF001
+    await entity.async_added_to_hass()
 
     speaker.notify(
         "/audio/mode",
@@ -59,3 +60,23 @@ async def test_push_restores_availability():
 
     assert entity.available
     assert entity.current_option == "dialog"
+
+
+async def test_notifications_only_reach_entities_in_home_assistant():
+    """Entities listen only between being added and removed (issue #128).
+
+    A disabled entity is never added; writing its state raised inside pybose's
+    receiver loop and stopped every further update.
+    """
+    speaker = FakeSpeaker()
+    entity = _audio_select(speaker)
+    entity.async_write_ha_state = lambda: None
+
+    assert speaker.receivers == {}
+
+    await entity.async_added_to_hass()
+    assert len(speaker.receivers) == 1
+
+    for remove in entity._on_remove:  # noqa: SLF001
+        remove()
+    assert speaker.receivers == {}
