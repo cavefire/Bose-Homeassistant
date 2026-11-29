@@ -1,6 +1,7 @@
 """Support for Bose media player."""
 
 import asyncio
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from pybose.BoseResponse import (
@@ -11,7 +12,7 @@ from pybose.BoseResponse import (
     ContentNowPlaying,
     SystemInfo,
 )
-from pybose.BoseSpeaker import BoseSpeaker
+from pybose.BoseSpeaker import BoseFunctionNotSupportedException, BoseSpeaker
 import pychromecast
 from pychromecast import discovery
 from pychromecast.discovery import CastBrowser, SimpleCastListener
@@ -511,12 +512,28 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
             if bluetooth_source not in self._attr_source_list:
                 self._attr_source_list.append(bluetooth_source)
 
+    async def _async_read_bluetooth(
+        self, resource: str, read: Callable[[], Awaitable[dict[str, Any]]]
+    ) -> dict[str, Any] | None:
+        """Read a Bluetooth resource, or None if the speaker cannot provide it."""
+        if not self.speaker.has_capability(resource):
+            return None
+        try:
+            return await read()
+        except (
+            ConnectionError,
+            TimeoutError,
+            BoseFunctionNotSupportedException,
+        ) as err:
+            _LOGGER.debug("Failed to read %s: %s", resource, err)
+            return None
+
     async def _async_update_active_bluetooth_source(self) -> None:
         """Async helper to fetch active Bluetooth device and update source."""
-        try:
-            status_dict = await self.coordinator.get_bluetooth_sink_status()
-        except (ConnectionError, TimeoutError) as err:
-            _LOGGER.debug("Failed to fetch active Bluetooth device: %s", err)
+        status_dict = await self._async_read_bluetooth(
+            "/bluetooth/sink/status", self.coordinator.get_bluetooth_sink_status
+        )
+        if status_dict is None:
             return
 
         active_device = None
@@ -552,27 +569,27 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
 
         await self._refresh_audio_format()
 
-        # Refresh Bluetooth information
-        try:
-            bluetooth_sink_status_dict = (
-                await self.coordinator.get_bluetooth_sink_status()
+        # Refresh Bluetooth information. Speakers support these independently,
+        # and one that is missing must not skip the others or the sources (#129).
+        if (
+            data := await self._async_read_bluetooth(
+                "/bluetooth/sink/status", self.coordinator.get_bluetooth_sink_status
             )
-            bluetooth_sink_status = BluetoothSinkStatus(bluetooth_sink_status_dict)
-            self._parse_bluetooth_sink_status(bluetooth_sink_status)
-
-            bluetooth_sink_list_dict = await self.coordinator.get_bluetooth_sink_list()
-            bluetooth_sink_list = BluetoothSinkList(bluetooth_sink_list_dict)
-            self._parse_bluetooth_sink_list(bluetooth_sink_list)
-
-            bluetooth_source_status_dict = (
-                await self.coordinator.get_bluetooth_source_status()
+        ) is not None:
+            self._parse_bluetooth_sink_status(BluetoothSinkStatus(data))
+        if (
+            data := await self._async_read_bluetooth(
+                "/bluetooth/sink/list", self.coordinator.get_bluetooth_sink_list
             )
-            bluetooth_source_status = BluetoothSourceStatus(
-                bluetooth_source_status_dict
+        ) is not None:
+            self._parse_bluetooth_sink_list(BluetoothSinkList(data))
+        if (
+            data := await self._async_read_bluetooth(
+                "/bluetooth/source/status",
+                self.coordinator.get_bluetooth_source_status,
             )
-            self._parse_bluetooth_source_status(bluetooth_source_status)
-        except (ConnectionError, TimeoutError) as err:
-            _LOGGER.debug("Failed to get Bluetooth information: %s", err)
+        ) is not None:
+            self._parse_bluetooth_source_status(BluetoothSourceStatus(data))
 
         # Refresh available sources (build human readable list)
         sources = await self.coordinator.get_sources()
