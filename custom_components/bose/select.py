@@ -99,7 +99,6 @@ class BoseBaseSelect(BoseBaseEntity, SelectEntity):
         self._attr_options = []
         self._attr_entity_category = EntityCategory.CONFIG
 
-        self.speaker.attach_receiver(self._parse_message)
 
         hass.async_create_task(self.async_update())
 

@@ -14,5 +14,8 @@ TOKEN_RETRY_DELAY = 120  # seconds
 # Options key for Chromecast auto-enable setting
 CONF_CHROMECAST_AUTO_ENABLE = "chromecast_auto_enable"
 
+# Sent with the config entry id when the options flow saved new options.
+SIGNAL_OPTIONS_UPDATED = f"{DOMAIN}_options_updated_{{}}"
+
 
 _LOGGER = logging.getLogger("bose")

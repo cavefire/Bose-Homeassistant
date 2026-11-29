@@ -55,6 +55,7 @@ async def test_push_restores_availability():
     speaker = FakeSpeaker()
     entity = _accessory_switch(speaker)
     entity._attr_available = False  # noqa: SLF001
+    await entity.async_added_to_hass()
 
     speaker.notify("/accessories", {"enabled": {"subs": True}})
 

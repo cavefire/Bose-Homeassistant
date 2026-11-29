@@ -1,12 +1,14 @@
 """Config flow for Bose integration."""
 
 import asyncio
+import time
 from typing import Any
 
 from pybose.BoseAuth import BoseAuth
 from pybose.BoseDiscovery import BoseDiscovery
 from pybose.BoseSpeaker import BoseSpeaker
 import voluptuous as vol
+from zeroconf import ServiceBrowser
 
 from homeassistant import config_entries
 import homeassistant.components.zeroconf
@@ -14,12 +16,21 @@ from homeassistant.config_entries import ConfigFlowResult, OptionsFlow
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers import selector, translation as translation_helper
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-from .const import _LOGGER, CONF_CHROMECAST_AUTO_ENABLE, DOMAIN, REQUEST_TIMEOUT
+from .const import (
+    _LOGGER,
+    CONF_CHROMECAST_AUTO_ENABLE,
+    DOMAIN,
+    REQUEST_TIMEOUT,
+    SIGNAL_OPTIONS_UPDATED,
+)
 
 # pybose waits for the speaker forever. Without a limit a speaker that never answers keeps the flow hanging, which the frontend reports as "Unknown error occurred" without a single line in the log.
 CONNECT_TIMEOUT = 15
+
+BOSE_SERVICE_TYPE = "_bose-passport._tcp.local."
 
 
 async def async_fetch_speaker_info(auth: BoseAuth, ip: str) -> tuple[str, dict]:
@@ -43,15 +54,26 @@ async def Discover_Bose_Devices(hass: HomeAssistant):
     zeroconf = await homeassistant.components.zeroconf.async_get_instance(hass)
 
     def _run_discovery():
-        """Run the blocking discovery method."""
+        """Browse for one second, then stop the browser again."""
         discovery = BoseDiscovery(zeroconf=zeroconf)
-        devices = discovery.discover_devices(timeout=1)
+        # pybose's discover_devices() never cancels its ServiceBrowser and closes
+        # the Zeroconf instead, which Home Assistant's shared instance ignores, so
+        # every call leaked a browser thread (issue #123).
+        browser = ServiceBrowser(
+            zeroconf,
+            BOSE_SERVICE_TYPE,
+            handlers=[discovery._on_service_state_change],  # noqa: SLF001
+        )
+        try:
+            time.sleep(1)
+        finally:
+            browser.cancel()
         return [
             {
                 "ip": device["IP"],
                 "guid": device["GUID"],
             }
-            for device in devices
+            for device in discovery.devices
         ]
 
     return await hass.async_add_executor_job(_run_discovery)
@@ -508,6 +530,15 @@ class BoseOptionsFlowHandler(OptionsFlow):
         self._original_sources: list[str] = []
         self._selected_source: str | None = None
 
+    def _async_save_options(self, options: dict[str, Any]) -> None:
+        """Store the options and tell the media player about them."""
+        if self.hass.config_entries.async_update_entry(
+            self.config_entry, options=options
+        ):
+            async_dispatcher_send(
+                self.hass, SIGNAL_OPTIONS_UPDATED.format(self.config_entry.entry_id)
+            )
+
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -601,9 +632,7 @@ class BoseOptionsFlowHandler(OptionsFlow):
             elif source_key in current_options:
                 del current_options[source_key]
 
-            self.hass.config_entries.async_update_entry(
-                self.config_entry, options=current_options
-            )
+            self._async_save_options(current_options)
             return await self.async_step_init()
 
         current_options = self.config_entry.options
@@ -654,9 +683,7 @@ class BoseOptionsFlowHandler(OptionsFlow):
             current_options[CONF_CHROMECAST_AUTO_ENABLE] = user_input.get(
                 CONF_CHROMECAST_AUTO_ENABLE, True
             )
-            self.hass.config_entries.async_update_entry(
-                self.config_entry, options=current_options
-            )
+            self._async_save_options(current_options)
             return await self.async_step_init()
 
         current_options = self.config_entry.options

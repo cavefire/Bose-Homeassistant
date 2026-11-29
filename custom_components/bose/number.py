@@ -130,7 +130,6 @@ class BoseAudioSlider(BoseBaseEntity, NumberEntity):
 
         self._parse_audio(audio)
 
-        self.speaker.attach_receiver(self._parse_message)
 
     def _parse_message(self, data):
         """Parse the message from the speaker."""
