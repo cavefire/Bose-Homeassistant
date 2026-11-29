@@ -159,8 +159,9 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
             f"The Bose speaker at {config_entry.data['ip']} did not answer during setup: {err}"
         ) from err
 
-    hass.async_create_background_task(
-        refresh_token_thread(hass, config_entry, auth), "Refresh token"
+    # Owned by the entry, so an unload, reload or failed setup cancels it (#125).
+    config_entry.async_create_background_task(
+        hass, refresh_token_thread(hass, config_entry, auth), "Refresh token"
     )
 
     # Register device in Home Assistant
@@ -230,7 +231,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         accessories = []
     hass.data[DOMAIN][config_entry.entry_id]["accessories"] = accessories
 
-    hass.async_create_background_task(
+    config_entry.async_create_background_task(
+        hass,
         reconnection_monitor(hass, config_entry, auth),
         "Bose reconnection monitor",
     )
@@ -369,6 +371,15 @@ async def reconnection_monitor(
 
             try:
                 discovered = await config_flow.Discover_Bose_Devices(hass)
+                # mDNS does not always cross between the speaker's network and
+                # Home Assistant's (VLANs), so also try the address we have (#125).
+                if not any(d["guid"] == config_entry.data["guid"] for d in discovered):
+                    discovered.append(
+                        {
+                            "ip": config_entry.data["ip"],
+                            "guid": config_entry.data["guid"],
+                        }
+                    )
                 found = False
 
                 for device in discovered:
@@ -616,6 +627,13 @@ async def connect_to_bose(
         await speaker.connect()
     except Exception as e:  # noqa: BLE001
         _LOGGER.error("Failed to connect to Bose speaker (IP: %s): %s", data["ip"], e)
+        # connect() opens the websocket and starts its receiver before it reads
+        # the capabilities, so a failure after that leaves both running (#125).
+        try:
+            async with asyncio.timeout(5):
+                await speaker.disconnect()
+        except Exception:  # noqa: BLE001
+            _LOGGER.debug("Could not close the failed connection to %s", data["ip"])
         return None
 
     return speaker

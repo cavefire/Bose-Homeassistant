@@ -61,12 +61,22 @@ class FakeSetupSpeaker:
         self.disconnected = True
 
 
+class FakeEntry(SimpleNamespace):
+    """A config entry that records the background tasks it owns."""
+
+    def async_create_background_task(self, hass, coro, name, *args, **kwargs):
+        """Record long-running work instead of starting it."""
+        self.tasks.append(name)
+        coro.close()
+
+
 def _entry(**data):
-    return SimpleNamespace(
+    return FakeEntry(
         entry_id="e1",
         title="Kitchen",
         unique_id="guid-1",
         data={**ENTRY_DATA, **data},
+        tasks=[],
     )
 
 
@@ -250,9 +260,10 @@ async def _setup_until_device_registered(monkeypatch, network_status):
     monkeypatch.setattr(bose.dr, "async_get", lambda hass: registry)
     monkeypatch.setattr(bose, "BoseCoordinator", stop)
 
+    hass, entry = _hass(), _entry()
     with pytest.raises(SetupDone):
-        await async_setup_entry(_hass(), _entry())
-    return registry.created
+        await async_setup_entry(hass, entry)
+    return registry.created, hass, entry
 
 
 async def test_unauthorized_network_status_does_not_fail_setup(monkeypatch):
@@ -261,7 +272,7 @@ async def test_unauthorized_network_status_does_not_fail_setup(monkeypatch):
         "GET", "/network/status", {}, 403, 0, "User not authorized for LAN"
     )
 
-    [device] = await _setup_until_device_registered(monkeypatch, refused)
+    [device], _, _ = await _setup_until_device_registered(monkeypatch, refused)
 
     assert device["connections"] == set()
     assert device["model"] == "Bose Smart Soundbar 900"
@@ -276,6 +287,14 @@ async def test_network_status_provides_the_mac_address(monkeypatch):
         ],
     }
 
-    [device] = await _setup_until_device_registered(monkeypatch, status)
+    [device], _, _ = await _setup_until_device_registered(monkeypatch, status)
 
     assert device["connections"] == {("mac", "aa:bb:cc:dd:ee:ff")}
+
+
+async def test_background_tasks_belong_to_the_entry(monkeypatch):
+    """The token refresh is owned by the entry, so an unload or reload stops it (#125)."""
+    _, hass, entry = await _setup_until_device_registered(monkeypatch, {})
+
+    assert entry.tasks == ["Refresh token"]
+    assert hass.tasks == []

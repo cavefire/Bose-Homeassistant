@@ -67,3 +67,26 @@ async def test_options_signal_refreshes_the_player(monkeypatch):
     for remove in player._on_remove:  # noqa: SLF001
         remove()
     assert signal not in connected
+
+
+async def test_removal_closes_the_chromecast_connection():
+    """Removing the entity disconnects Chromecast, which nothing else does (#125)."""
+    calls = []
+
+    class Hass:
+        async def async_add_executor_job(self, func, *args):
+            return func(*args)
+
+    class Cast:
+        def disconnect(self, timeout):
+            calls.append(timeout)
+
+    player = object.__new__(BoseMediaPlayer)
+    player.hass = Hass()
+    player._chromecast_device = Cast()  # noqa: SLF001
+    player._media_controller = object()  # noqa: SLF001
+
+    await player.async_will_remove_from_hass()
+
+    assert calls == [5]
+    assert player._chromecast_device is None  # noqa: SLF001

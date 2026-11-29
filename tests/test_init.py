@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 
 import bose
+import pytest
 from bose import async_migrate_unique_id, registerAccessories
 from bose.const import DOMAIN
 
@@ -139,3 +140,69 @@ async def test_accessories_already_linked_are_not_updated(monkeypatch):
     await _register(monkeypatch, registry)
 
     assert registry.updates == []
+
+
+class FailingConnectSpeaker:
+    """A speaker whose connect() fails after the websocket was opened."""
+
+    instances: list = []
+
+    def __init__(self, **kwargs) -> None:
+        """Record construction."""
+        self.disconnected = False
+        FailingConnectSpeaker.instances.append(self)
+
+    async def connect(self) -> None:
+        """Fail like an expired token does after the socket is open."""
+        raise ValueError("'GET /system/capabilities' returned 401")
+
+    async def disconnect(self) -> None:
+        """Remember the connection was closed."""
+        self.disconnected = True
+
+
+async def test_failed_connect_closes_the_connection(monkeypatch):
+    """A connect that fails half way must not leave the websocket open (#125)."""
+    FailingConnectSpeaker.instances.clear()
+    monkeypatch.setattr(bose, "BoseSpeaker", FailingConnectSpeaker)
+    entry = SimpleNamespace(data={"ip": "1.2.3.4"})
+
+    assert await bose.connect_to_bose(None, entry, None) is None
+    assert FailingConnectSpeaker.instances[0].disconnected
+
+
+class StopMonitor(BaseException):
+    """Ends the reconnection monitor's endless loop in a test."""
+
+
+async def test_reconnection_tries_the_stored_address(monkeypatch):
+    """Without an mDNS answer the monitor still tries the address it has (#125)."""
+    entry = SimpleNamespace(entry_id="e1", data={"guid": "guid-1", "ip": "10.0.0.5"})
+    speaker = SimpleNamespace(is_connected=lambda: False)
+    hass = SimpleNamespace(
+        data={DOMAIN: {"e1": {"speaker": speaker}}},
+        config_entries=SimpleNamespace(async_get_entry=lambda entry_id: entry),
+    )
+    tried = []
+    sleeps = []
+
+    async def no_sleep(seconds):
+        sleeps.append(seconds)
+        if len(sleeps) > 2:
+            raise StopMonitor
+
+    async def nothing_found(hass):
+        return []
+
+    async def records_connect(hass, entry, auth):
+        tried.append(entry.data["ip"])
+        raise StopMonitor
+
+    monkeypatch.setattr(bose.asyncio, "sleep", no_sleep)
+    monkeypatch.setattr(bose.config_flow, "Discover_Bose_Devices", nothing_found)
+    monkeypatch.setattr(bose, "connect_to_bose", records_connect)
+
+    with pytest.raises(StopMonitor):
+        await bose.reconnection_monitor(hass, entry, None)
+
+    assert tried == ["10.0.0.5"]

@@ -874,6 +874,18 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
                 },
             ) from err
 
+    async def async_will_remove_from_hass(self) -> None:
+        """Close the Chromecast connection, which nothing else closes (#125)."""
+        await super().async_will_remove_from_hass()
+        device = self._chromecast_device
+        self._chromecast_device = None
+        self._media_controller = None
+        if device is not None:
+            try:
+                await self.hass.async_add_executor_job(device.disconnect, 5)
+            except Exception:  # noqa: BLE001
+                _LOGGER.debug("Could not close the Chromecast connection cleanly")
+
     async def _async_setup_chromecast(self, secondTry=False) -> None:
         """Set up Chromecast device for media playback."""
         if self._speaker_ip is None:

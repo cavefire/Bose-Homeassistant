@@ -1,12 +1,14 @@
 """Config flow for Bose integration."""
 
 import asyncio
+import time
 from typing import Any
 
 from pybose.BoseAuth import BoseAuth
 from pybose.BoseDiscovery import BoseDiscovery
 from pybose.BoseSpeaker import BoseSpeaker
 import voluptuous as vol
+from zeroconf import ServiceBrowser
 
 from homeassistant import config_entries
 import homeassistant.components.zeroconf
@@ -27,6 +29,8 @@ from .const import (
 
 # pybose waits for the speaker forever. Without a limit a speaker that never answers keeps the flow hanging, which the frontend reports as "Unknown error occurred" without a single line in the log.
 CONNECT_TIMEOUT = 15
+
+BOSE_SERVICE_TYPE = "_bose-passport._tcp.local."
 
 
 async def async_fetch_speaker_info(auth: BoseAuth, ip: str) -> tuple[str, dict]:
@@ -50,15 +54,26 @@ async def Discover_Bose_Devices(hass: HomeAssistant):
     zeroconf = await homeassistant.components.zeroconf.async_get_instance(hass)
 
     def _run_discovery():
-        """Run the blocking discovery method."""
+        """Browse for one second, then stop the browser again."""
         discovery = BoseDiscovery(zeroconf=zeroconf)
-        devices = discovery.discover_devices(timeout=1)
+        # pybose's discover_devices() never cancels its ServiceBrowser and closes
+        # the Zeroconf instead, which Home Assistant's shared instance ignores, so
+        # every call leaked a browser thread (issue #123).
+        browser = ServiceBrowser(
+            zeroconf,
+            BOSE_SERVICE_TYPE,
+            handlers=[discovery._on_service_state_change],  # noqa: SLF001
+        )
+        try:
+            time.sleep(1)
+        finally:
+            browser.cancel()
         return [
             {
                 "ip": device["IP"],
                 "guid": device["GUID"],
             }
-            for device in devices
+            for device in discovery.devices
         ]
 
     return await hass.async_add_executor_job(_run_discovery)
