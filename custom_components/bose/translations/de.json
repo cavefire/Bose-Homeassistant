@@ -112,11 +112,12 @@
         "state": {
           "cec_active": "Standardeinstellung (CEC aktiv)",
           "cec_inactive": "Aus (CEC inaktiv)",
-          "option2": "Option 2 (ältere TVs)",
-          "option3": "Option 3 (Fernbedinung schaltet TV nicht ein)",
-          "option4": "Option 4 (TV kein Ton über Soundbar)",
-          "option5": "Option 5 (TV kein Ton)",
-          "option6": "Option 6 (Soundbar bleibt an)"
+          "option2": "Option 2 (behebt die meisten Probleme mit älteren Geräten)",
+          "option3": "Option 3 (Soundbar lässt sich nicht mit der TV-Fernbedienung einschalten)",
+          "option4": "Option 4 (TV gibt den Ton über die eigenen Lautsprecher aus)",
+          "option5": "Option 5 (kein Ton nach erneutem Anschließen an den HDMI-Anschluss des TVs)",
+          "option6": "Option 6 (TV schaltet sich nach dem Ausschalten wieder ein)",
+          "option7": "Option 7 (Soundbar und TV schalten sich nicht gemeinsam ein/aus)"
         }
       },
       "dual_mono": {
