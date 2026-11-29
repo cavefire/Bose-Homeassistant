@@ -19,7 +19,7 @@ def _media_player(speaker: FakeSpeaker | None = None) -> BoseMediaPlayer:
 
 def _notify_format(player: BoseMediaPlayer, body: dict) -> None:
     """Deliver an /audio/format notification to the player."""
-    player.parse_message({"header": {"resource": AUDIO_FORMAT_RESOURCE}, "body": body})
+    player._parse_message({"header": {"resource": AUDIO_FORMAT_RESOURCE}, "body": body})  # noqa: SLF001
 
 
 @pytest.mark.parametrize(
@@ -60,7 +60,7 @@ def test_codec_is_cleared_when_the_speaker_is_switched_off():
     player = _media_player()
     _notify_format(player, {"format": "Dolby Atmos", "channels": "5.1.2"})
 
-    player.parse_message(
+    player._parse_message(  # noqa: SLF001
         {"header": {"resource": "/system/power/control"}, "body": {"power": "OFF"}}
     )
 

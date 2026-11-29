@@ -64,7 +64,8 @@ async def async_setup_entry(
                         update_before_add=False,
                     )
 
-    speaker.attach_receiver(parse_message)
+    receiver_id = speaker.attach_receiver(parse_message)
+    config_entry.async_on_unload(lambda: speaker.detach_receiver(receiver_id))
 
 
 class BosePresetbutton(BoseBaseEntity, ButtonEntity):

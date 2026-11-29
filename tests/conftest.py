@@ -44,7 +44,7 @@ class FakeSpeaker:
         # Options pybose's own getters/setters accept; everything else raises,
         # like BoseInvalidAudioSettingException does for unknown settings.
         self.known_options = known_options
-        self.receivers: list[Any] = []
+        self.receivers: dict[int, Any] = {}
         self.requests: list[dict[str, Any]] = []
         self.settings: dict[str, int] = {}
         self.hangs = False
@@ -53,9 +53,15 @@ class FakeSpeaker:
         """Return a stable device id."""
         return "device-1"
 
-    def attach_receiver(self, callback) -> None:
-        """Register a notification callback."""
-        self.receivers.append(callback)
+    def attach_receiver(self, callback) -> int:
+        """Register a notification callback, like pybose does."""
+        receiver_id = max(self.receivers, default=0) + 1
+        self.receivers[receiver_id] = callback
+        return receiver_id
+
+    def detach_receiver(self, receiver_id: int) -> None:
+        """Remove a notification callback."""
+        self.receivers.pop(receiver_id, None)
 
     def has_capability(self, resource: str) -> bool:
         """Return whether the speaker advertises a resource."""
@@ -63,7 +69,7 @@ class FakeSpeaker:
 
     def notify(self, resource: str, body: dict[str, Any]) -> None:
         """Deliver a notification to every registered receiver."""
-        for callback in self.receivers:
+        for callback in list(self.receivers.values()):
             callback({"header": {"resource": resource}, "body": body})
 
     async def get_system_info(self) -> dict[str, Any]:

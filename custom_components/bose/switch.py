@@ -76,7 +76,6 @@ class BoseAccessorySwitch(BoseBaseEntity, SwitchEntity):
         self._attr_translation_key = attribute
         self.icon = "mdi:speaker"
 
-        self.speaker.attach_receiver(self._parse_message)
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn on the speaker feature."""
@@ -168,7 +167,6 @@ class BoseStandbySettingSwitch(BoseBaseEntity, SwitchEntity):
 
         self._attr_entity_category = EntityCategory.CONFIG
 
-        self.speaker.attach_receiver(self._parse_message)
         hass.async_create_task(self.async_update())
 
     def _parse_message(self, data):
