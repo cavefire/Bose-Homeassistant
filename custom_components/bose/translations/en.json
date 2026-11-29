@@ -175,11 +175,12 @@
                 "state": {
                     "cec_active": "Default (CEC active)",
                     "cec_inactive": "Off (CEC inactive)",
-                    "option2": "Option 2 (older TVs)",
-                    "option3": "Option 3 (remote does not power on TV)",
-                    "option4": "Option 4 (TV no sound via soundbar)",
-                    "option5": "Option 5 (TV no sound)",
-                    "option6": "Option 6 (soundbar stays on)"
+                    "option2": "Option 2 (fixes most issues with older devices)",
+                    "option3": "Option 3 (TV remote does not turn on the soundbar)",
+                    "option4": "Option 4 (TV plays audio through its own speakers)",
+                    "option5": "Option 5 (no sound after reconnecting to the TV's HDMI port)",
+                    "option6": "Option 6 (TV turns back on after switching off)",
+                    "option7": "Option 7 (soundbar and TV do not power on/off together)"
                 }
             },
             "dual_mono": {
