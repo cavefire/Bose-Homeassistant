@@ -12,7 +12,8 @@
             "wrong_account": "The account you entered does not match the account used when setting up this device. Please use the same account."
         },
         "error": {
-            "auth_failed": "Authentication with your BOSE account failed. Please check your email address and password."
+            "auth_failed": "Authentication with your BOSE account failed. Please check your email address and password.",
+            "login_failed": "Signing in to your Bose account failed: {reason}"
         },
         "step": {
             "manual_ip": {

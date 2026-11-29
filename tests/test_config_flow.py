@@ -62,3 +62,40 @@ async def test_fetch_speaker_info_gives_up_on_a_silent_speaker(monkeypatch):
             await async_fetch_speaker_info(None, "1.2.3.4")
 
     assert FakeFlowSpeaker.instances[0].disconnected
+
+
+@pytest.mark.parametrize(
+    ("error", "form_error", "reason"),
+    [
+        pytest.param(
+            ValueError(
+                "Azure AD B2C login failed: Bose rejected the password: "
+                "Your password is incorrect."
+            ),
+            "login_failed",
+            "Azure AD B2C login failed: Bose rejected the password: "
+            "Your password is incorrect.",
+            id="reason_given",
+        ),
+        pytest.param(
+            ValueError("No account found for user@example.com"),
+            "login_failed",
+            "No account found for <email>",
+            id="email_removed",
+        ),
+        pytest.param(ValueError(""), "auth_failed", None, id="no_reason"),
+    ],
+)
+def test_failed_login_explains_why(monkeypatch, error, form_error, reason):
+    """The form shows why signing in failed (issues #126, #131)."""
+
+    class FailingAuth:
+        def getControlToken(self, email, password, forceNew=False):
+            raise error
+
+    monkeypatch.setattr(config_flow, "BoseAuth", FailingAuth)
+    flow = config_flow.BoseConfigFlow()
+
+    assert flow._login("user@example.com", "secret") is None  # noqa: SLF001
+    assert flow._login_failure_reason == reason  # noqa: SLF001
+    assert flow._login_error() == form_error  # noqa: SLF001

@@ -12,7 +12,8 @@
       "wrong_account": "Das eingegebene Konto stimmt nicht mit dem Konto überein, das beim Einrichten dieses Geräts verwendet wurde. Bitte verwende dasselbe Konto."
     },
     "error": {
-      "auth_failed": "Authentifizierung mit deinem BOSE‑Konto fehlgeschlagen. Überprüfe deine E‑Mail‑Adresse und dein Passwort."
+      "auth_failed": "Authentifizierung mit deinem BOSE‑Konto fehlgeschlagen. Überprüfe deine E‑Mail‑Adresse und dein Passwort.",
+      "login_failed": "Die Anmeldung bei deinem Bose-Konto ist fehlgeschlagen: {reason}"
     },
     "step": {
       "user": {
