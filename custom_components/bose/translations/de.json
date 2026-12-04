@@ -240,6 +240,26 @@
     }
   },
   "services": {
+    "connect_bluetooth_device": {
+      "description": "Verbinde ein gekoppeltes Bluetooth‑Gerät per MAC‑Adresse. Es wird danach zur Quelle des Lautsprechers.",
+      "name": "Bluetooth‑Gerät verbinden",
+      "fields": {
+        "mac_address": {
+          "description": "Die MAC‑Adresse des zu verbindenden Bluetooth‑Geräts.",
+          "name": "MAC‑Adresse"
+        }
+      }
+    },
+    "disconnect_bluetooth_device": {
+      "description": "Trenne ein Bluetooth‑Gerät per MAC‑Adresse.",
+      "name": "Bluetooth‑Gerät trennen",
+      "fields": {
+        "mac_address": {
+          "description": "Die MAC‑Adresse des zu trennenden Bluetooth‑Geräts.",
+          "name": "MAC‑Adresse"
+        }
+      }
+    },
     "remove_bluetooth_device": {
       "description": "Entferne ein gekoppeltes Bluetooth‑Gerät per MAC‑Adresse.",
       "fields": {
@@ -267,6 +287,10 @@
         }
       },
       "name": "Benutzerdefinierte Anfrage senden"
+    },
+    "set_bluetooth_pairable": {
+      "description": "Versetze den Lautsprecher in den Bluetooth‑Kopplungsmodus, damit sich ein neues Gerät koppeln kann.",
+      "name": "Bluetooth‑Kopplung aktivieren"
     }
   }
 }

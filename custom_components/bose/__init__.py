@@ -531,12 +531,10 @@ def setup(hass: HomeAssistant, config: ConfigEntry) -> bool:
                 "description": str(e),
             }
 
-    async def handle_remove_bluetooth_device(call: ServiceCall) -> None:
-        """Handle remove Bluetooth device service call."""
+    def speaker_for_call(call: ServiceCall) -> BoseSpeaker:
+        """Return the speaker of the Bose device a service call targets."""
         ha_device_id = call.data["device_id"]
-        mac_address = call.data["mac_address"]
 
-        # Find the matching speaker instance
         device_registry = dr.async_get(hass)
         device_entry = device_registry.async_get(ha_device_id)
         if device_entry is None or device_entry.primary_config_entry is None:
@@ -553,14 +551,37 @@ def setup(hass: HomeAssistant, config: ConfigEntry) -> bool:
                 translation_key="speaker_not_found",
                 translation_placeholders={"device_id": ha_device_id},
             )
+        return speaker
 
-        await speaker.remove_bluetooth_sink_device(mac_address)
+    async def handle_connect_bluetooth_device(call: ServiceCall) -> None:
+        """Connect a paired Bluetooth device, which makes it the source."""
+        await speaker_for_call(call).connect_bluetooth_sink_device(
+            call.data["mac_address"]
+        )
 
-    hass.services.register(
-        DOMAIN,
-        "remove_bluetooth_device",
-        handle_remove_bluetooth_device,
-    )
+    async def handle_disconnect_bluetooth_device(call: ServiceCall) -> None:
+        """Disconnect a Bluetooth device."""
+        await speaker_for_call(call).disconnect_bluetooth_sink_device(
+            call.data["mac_address"]
+        )
+
+    async def handle_remove_bluetooth_device(call: ServiceCall) -> None:
+        """Remove a paired Bluetooth device."""
+        await speaker_for_call(call).remove_bluetooth_sink_device(
+            call.data["mac_address"]
+        )
+
+    async def handle_set_bluetooth_pairable(call: ServiceCall) -> None:
+        """Put the speaker into Bluetooth pairing mode."""
+        await speaker_for_call(call).set_bluetooth_sink_pairable()
+
+    for service, handler in (
+        ("connect_bluetooth_device", handle_connect_bluetooth_device),
+        ("disconnect_bluetooth_device", handle_disconnect_bluetooth_device),
+        ("remove_bluetooth_device", handle_remove_bluetooth_device),
+        ("set_bluetooth_pairable", handle_set_bluetooth_pairable),
+    ):
+        hass.services.register(DOMAIN, service, handler)
     hass.services.register(
         DOMAIN,
         "send_custom_request",
