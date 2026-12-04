@@ -240,6 +240,26 @@
     }
   },
   "services": {
+    "connect_bluetooth_device": {
+      "description": "Connetti un dispositivo Bluetooth associato tramite indirizzo MAC. Diventa poi la sorgente dello speaker.",
+      "name": "Connetti dispositivo Bluetooth",
+      "fields": {
+        "mac_address": {
+          "description": "L’indirizzo MAC del dispositivo Bluetooth da connettere.",
+          "name": "Indirizzo MAC"
+        }
+      }
+    },
+    "disconnect_bluetooth_device": {
+      "description": "Disconnetti un dispositivo Bluetooth tramite indirizzo MAC.",
+      "name": "Disconnetti dispositivo Bluetooth",
+      "fields": {
+        "mac_address": {
+          "description": "L’indirizzo MAC del dispositivo Bluetooth da disconnettere.",
+          "name": "Indirizzo MAC"
+        }
+      }
+    },
     "remove_bluetooth_device": {
       "description": "Rimuovi un dispositivo Bluetooth associato tramite indirizzo MAC.",
       "fields": {
@@ -267,6 +287,10 @@
         }
       },
       "name": "Invia richiesta personalizzata"
+    },
+    "set_bluetooth_pairable": {
+      "description": "Metti lo speaker in modalità di associazione Bluetooth, così un nuovo dispositivo può associarsi.",
+      "name": "Attiva associazione Bluetooth"
     }
   }
 }

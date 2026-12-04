@@ -274,6 +274,26 @@
         }
     },
     "services": {
+        "connect_bluetooth_device": {
+            "description": "Connect a paired Bluetooth device by MAC address. It then becomes the speaker's source.",
+            "name": "Connect Bluetooth Device",
+            "fields": {
+                "mac_address": {
+                    "description": "The MAC address of the Bluetooth device to connect.",
+                    "name": "MAC Address"
+                }
+            }
+        },
+        "disconnect_bluetooth_device": {
+            "description": "Disconnect a Bluetooth device by MAC address.",
+            "name": "Disconnect Bluetooth Device",
+            "fields": {
+                "mac_address": {
+                    "description": "The MAC address of the Bluetooth device to disconnect.",
+                    "name": "MAC Address"
+                }
+            }
+        },
         "remove_bluetooth_device": {
             "description": "Remove a paired Bluetooth device by MAC address.",
             "fields": {
@@ -301,6 +321,10 @@
                 }
             },
             "name": "Send Custom Request"
+        },
+        "set_bluetooth_pairable": {
+            "description": "Put the speaker into Bluetooth pairing mode, so a new device can pair with it.",
+            "name": "Enable Bluetooth Pairing"
         }
     }
 }

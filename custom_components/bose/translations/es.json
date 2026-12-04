@@ -240,6 +240,26 @@
     }
   },
   "services": {
+    "connect_bluetooth_device": {
+      "description": "Conectar un dispositivo Bluetooth emparejado por dirección MAC. Después pasa a ser la fuente del altavoz.",
+      "name": "Conectar dispositivo Bluetooth",
+      "fields": {
+        "mac_address": {
+          "description": "La dirección MAC del dispositivo Bluetooth que se desea conectar.",
+          "name": "Dirección MAC"
+        }
+      }
+    },
+    "disconnect_bluetooth_device": {
+      "description": "Desconectar un dispositivo Bluetooth por dirección MAC.",
+      "name": "Desconectar dispositivo Bluetooth",
+      "fields": {
+        "mac_address": {
+          "description": "La dirección MAC del dispositivo Bluetooth que se desea desconectar.",
+          "name": "Dirección MAC"
+        }
+      }
+    },
     "remove_bluetooth_device": {
       "description": "Eliminar un dispositivo Bluetooth emparejado por dirección MAC.",
       "fields": {
@@ -267,6 +287,10 @@
         }
       },
       "name": "Enviar solicitud personalizada"
+    },
+    "set_bluetooth_pairable": {
+      "description": "Poner el altavoz en modo de emparejamiento Bluetooth para que un nuevo dispositivo pueda emparejarse.",
+      "name": "Activar emparejamiento Bluetooth"
     }
   }
 }
