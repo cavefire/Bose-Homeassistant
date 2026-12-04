@@ -24,10 +24,13 @@ The speakers are controlled 100% locally. However, a cloud account is needed and
 
 ## Setup
 
-1. Go to "Configuration" -> "Devices & Services" -> "Add Device" -> "Bose".
-2. Enter your BOSE account credentials (required, see [BOSE Account](#bose-account)).
-3. Select the device you want to add (discovered by mDNS or manually).
-4. Click "Add Device".
+Speakers on your network are discovered automatically and show up under **Settings** → **Devices & services** as "Discovered". To add one, click **Add** and enter your BOSE account credentials (required, see [BOSE Account](#bose-account)).
+
+To add a speaker by hand:
+
+1. Go to **Settings** → **Devices & services** → **Add integration** → **Bose**.
+2. Enter your BOSE account credentials.
+3. Select the speaker from the list of discovered devices, or choose to enter its IP address.
 
 ## BOSE Account
 
@@ -35,7 +38,7 @@ BOSE requires you to have an account in order to control a soundbar / speaker. E
 
 So this integration is making use of `pybose`'s authentication. You can find more information about this in the [pybose repository](https://github.com/cavefire/pybose).
 
-`pybose` is a Python library that reverse-engineers the BOSE API. It is used to authenticate with the BOSE API and to control the soundbar / speaker. After the initial call to the BOSE API, an access token is stored, making the following calls to the device locally.
+`pybose` is a Python library that reverse-engineers the BOSE API. It is used to authenticate with the BOSE API and to control the soundbar / speaker. After the initial call to the BOSE API, an access token is stored, making the following calls to the device locally. The token is refreshed automatically; if Bose no longer accepts it, Home Assistant asks you to sign in again.
 
 ## Features
 
@@ -46,8 +49,9 @@ This is the list of features implemented in the integration. Non-marked features
 - [x] See current volume
 - [x] See currently playing media (title, artist, album, cover, duration and position)
 - [x] Control media (play, pause, next, previous)
-- [x] Select sources (aux, chinch, optical - based on the speaker)
-- [x] Control bluetooth 
+- [x] Select sources (TV, AUX, Cinch, Optical - based on the speaker)
+- [x] Control Bluetooth (switch to and pair Bluetooth devices)
+- [x] Play media and text-to-speech (via Chromecast built-in, see [Options](#options))
 - [x] Audio setup (bass, treble, center, surround)
 - [x] Enable / disable bass module and gain
 - [x] Enable / disable surround speakers 
@@ -57,7 +61,6 @@ This is the list of features implemented in the integration. Non-marked features
 - [x] Optical activation settings
 - [x] Battery Level (for portable speakers)
 - [x] Rebroadcast latency settings
-- [x] Standby timer settings
 - [x] Dialog settings (AI Dialog Mode, Dialog Mode, Normal - based on the speaker)
 - [x] Dual Mono settings
 - [x] Send arbitrary request via service
@@ -83,31 +86,58 @@ target:
 
 To remove a speaker from the group, use the service `media_player.unjoin`. If the target is the master speaker, the group will be dissolved. Otherwise the target will be removed from the group.
 
+### Options
+
+Under **Settings** → **Devices & services** → **Bose** → **Configure** you can change:
+
+- **Source settings:** give a source a custom name, and link a media player to it. While that source is active, the Bose media player shows what the linked player is playing, for example the TV app on a streaming box connected to the TV input.
+- **Connectivity settings:** whether Chromecast built-in is enabled on the speaker automatically (on by default). Chromecast is needed for playing media and text-to-speech through the media player.
+
 ### Services
 
 - `bose.send_custom_request` - Send a custom request to the speaker. This can be used to control features that are not yet implemented in the integration and for debugging purposes.
+- `bose.remove_bluetooth_device` - Remove a paired Bluetooth device from the speaker by its MAC address.
 
 ### Supported Devices
 
-All devices commected via WiFi and controllable using the BOSE App should work. Here is the list of devices, that have been tested:
+All devices connected via WiFi and controllable using the BOSE App should work. These devices have been reported as working:
 
 **Soundbars:**
+- [x] Smart Soundbar 300 / Soundbar 300
 - [x] Soundbar 500
-- [x] Soundbar 700
-- [x] Soundbar 900
-- [x] Soundbar Ultra
+- [x] Smart Soundbar 600
+- [x] Smart Soundbar 700 / Soundbar 700
+- [x] Smart Soundbar 900 / Soundbar 900
+- [x] Smart Ultra Soundbar
 
 **Home Speakers:**
 - [x] Home Speaker 300
 - [x] Home Speaker 500
+- [x] Smart Speaker 500
 
 **Others:**
 - [x] Music Amplifier
-- [x] Portable Speaker
+- [x] Portable Smart Speaker / Portable Home Speaker
+
+Older SoundTouch devices use a different API and are not supported by this integration; Home Assistant's built-in [SoundTouch integration](https://www.home-assistant.io/integrations/soundtouch/) covers them.
 
 If you have a device that is not listed here, please open an issue or a pull request.
 These devices only work with the features that are marked as completed above. Some features might not work due to hardware or software limitations. 
 **If a feature is missing on your device, please open an issue.**
+
+## Troubleshooting
+
+- **Signing in fails:** the setup form shows the reason Bose gave, for example a wrong password or an extra sign-in page. If the reason does not help, please open an issue and include it.
+- **The speaker cannot be reached:** some speakers only accept connections from their own network. If Home Assistant is in another network or VLAN, allow the connection on your router or firewall, or put both into the same network.
+- **No media playback or text-to-speech:** Chromecast built-in has to be enabled on the speaker, see [Options](#options).
+- **Debug logs:** add the following to `configuration.yaml` and restart Home Assistant:
+
+  ```yaml
+  logger:
+    logs:
+      bose: debug
+      pybose: debug
+  ```
 
 ## Contributing
 This project is a work in progress, and contributions are welcome!
