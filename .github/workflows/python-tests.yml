@@ -1,0 +1,29 @@
+name: Python Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          # The integration's own requirements, as Home Assistant installs them.
+          requirements=$(python -c "import json; print(' '.join(json.load(open('custom_components/bose/manifest.json'))['requirements']))")
+          pip install homeassistant pytest pytest-asyncio $requirements
+
+      - name: Run tests
+        run: python -m pytest
