@@ -75,3 +75,21 @@ async def test_standby_switch_survives_a_failed_update():
     await entity.async_update()
 
     assert not entity.available
+
+
+async def test_standby_switch_update_before_added():
+    """The start-up refresh can finish before the entity is added (issue #140)."""
+    speaker = FakeSpeaker()
+
+    async def answers():
+        return {"noAudio": True}
+
+    speaker.get_system_timeout = answers
+    entity = BoseStandbySettingSwitch(
+        speaker, {"productName": "Test"}, None, FakeHass()
+    )
+
+    await entity.async_update()
+
+    assert entity.is_on is True
+

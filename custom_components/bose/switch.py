@@ -197,8 +197,10 @@ class BoseStandbySettingSwitch(BoseBaseEntity, SwitchEntity):
             )
             if self._attr_available:
                 self._attr_available = False
-                self.async_write_ha_state()
+                if self.hass:
+                    self.async_write_ha_state()
             return
         self._attr_is_on = timeouts.get("noAudio", False)
         self._attr_available = True
-        self.async_write_ha_state()
+        if self.hass:
+            self.async_write_ha_state()
