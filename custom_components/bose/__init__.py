@@ -31,6 +31,7 @@ from .const import (
     TOKEN_RETRY_DELAY,
 )
 from .coordinator import BoseCoordinator
+from .notice import async_show_notice
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -64,6 +65,7 @@ def async_migrate_unique_id(hass: HomeAssistant, config_entry: ConfigEntry) -> N
 async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
     """Set up Bose integration from a config entry."""
     async_migrate_unique_id(hass, config_entry)
+    await async_show_notice(hass)
 
     auth = BoseAuth()
 
