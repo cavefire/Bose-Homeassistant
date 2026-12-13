@@ -73,7 +73,7 @@
         }
       },
       "static_token_method": {
-        "description": "A static token is never refreshed. It keeps working only while the speaker's clock is within the token's validity.",
+        "description": "A static token is never refreshed. It keeps working only while the speaker's clock is within the token's validity.\n\n[Learn how to use a static token]({help_url})",
         "menu_options": {
           "static_token": "Enter the token JSON",
           "static_token_login": "Sign in once to obtain a token"

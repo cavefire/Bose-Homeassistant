@@ -650,6 +650,9 @@ async def test_static_token_method_offers_both_ways(
 
     assert (result["type"], result["step_id"]) == ("menu", "static_token_method")
     assert result["menu_options"] == ["static_token", "static_token_login"]
+    assert result["description_placeholders"] == {
+        "help_url": "https://github.com/cavefire/pybose/wiki/Using-a-static-token-to-stop-the-cloud-need"
+    }
 
 
 async def test_static_token_login_shows_the_token(

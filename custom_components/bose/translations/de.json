@@ -73,7 +73,7 @@
         }
       },
       "static_token_method": {
-        "description": "Ein statischer Token wird nie erneuert. Er funktioniert nur, solange die Uhr des Lautsprechers innerhalb seiner Gültigkeit liegt.",
+        "description": "Ein statischer Token wird nie erneuert. Er funktioniert nur, solange die Uhr des Lautsprechers innerhalb seiner Gültigkeit liegt.\n\n[So verwendest du einen statischen Token]({help_url})",
         "menu_options": {
           "static_token": "Token‑JSON eingeben",
           "static_token_login": "Einmal anmelden, um einen Token zu erhalten"

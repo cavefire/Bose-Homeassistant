@@ -106,6 +106,9 @@ class InvalidStaticTokenError(Exception):
     """The text is not token JSON with a usable access token."""
 
 
+STATIC_TOKEN_HELP_URL = "https://github.com/cavefire/pybose/wiki/Using-a-static-token-to-stop-the-cloud-need"
+
+
 @dataclass(frozen=True)
 class StaticToken:
     """An access token that is used as it is, without ever refreshing it."""
@@ -360,6 +363,7 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_menu(
             step_id="static_token_method",
             menu_options=["static_token", "static_token_login"],
+            description_placeholders={"help_url": STATIC_TOKEN_HELP_URL},
         )
 
     async def async_step_static_token(self, user_input=None) -> ConfigFlowResult:
