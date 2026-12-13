@@ -18,11 +18,10 @@
     "step": {
       "user": {
         "data": {
-          "device": "Selecciona tu dispositivo BOSE",
-          "mail": "Dirección de correo electrónico de tu cuenta BOSE",
-          "manual_ip": "Ingresar dirección IP manualmente",
-          "password": "Contraseña de tu cuenta BOSE"
-        }
+          "device": "Altavoz",
+          "manual_ip": "Ingresar dirección IP manualmente"
+        },
+        "description": "**No hace falta una cuenta de Bose**\n{local_speakers}\n\n**Se necesita una cuenta de Bose**\n{cloud_speakers}\n\nSelecciona tu altavoz o introduce su dirección IP si no aparece en la lista."
       },
       "manual_ip": {
         "data": {
@@ -42,6 +41,16 @@
           "mail": "Dirección de correo electrónico de tu cuenta BOSE",
           "password": "Contraseña de tu cuenta BOSE"
         }
+      },
+      "account": {
+        "description": "El altavoz en {ip} no se puede controlar sin la nube de Bose. Introduce las credenciales de tu cuenta de Bose para configurarlo.",
+        "data": {
+          "mail": "Dirección de correo electrónico de tu cuenta BOSE",
+          "password": "Contraseña de tu cuenta BOSE"
+        }
+      },
+      "zeroconf_confirm_local": {
+        "description": "Se ha descubierto un dispositivo Bose ({name}) en {ip}. Se puede controlar sin la nube de Bose, así que no hace falta una cuenta de Bose. ¿Quieres configurarlo?"
       }
     }
   },
@@ -291,6 +300,16 @@
     "set_bluetooth_pairable": {
       "description": "Poner el altavoz en modo de emparejamiento Bluetooth para que un nuevo dispositivo pueda emparejarse.",
       "name": "Activar emparejamiento Bluetooth"
+    }
+  },
+  "selector": {
+    "speaker": {
+      "options": {
+        "local": "no hace falta cuenta",
+        "cloud": "se necesita cuenta de Bose",
+        "manual": "Introducir la dirección IP manualmente",
+        "none": "Ninguno encontrado"
+      }
     }
   }
 }

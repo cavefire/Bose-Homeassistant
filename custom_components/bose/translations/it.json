@@ -18,11 +18,10 @@
     "step": {
       "user": {
         "data": {
-          "device": "Seleziona il tuo dispositivo BOSE",
-          "mail": "Indirizzo email del tuo account BOSE",
-          "manual_ip": "Inserisci manualmente l’indirizzo IP",
-          "password": "Password del tuo account BOSE"
-        }
+          "device": "Altoparlante",
+          "manual_ip": "Inserisci manualmente l’indirizzo IP"
+        },
+        "description": "**Nessun account Bose necessario**\n{local_speakers}\n\n**Account Bose richiesto**\n{cloud_speakers}\n\nSeleziona il tuo altoparlante o inserisci il suo indirizzo IP se non è nell'elenco."
       },
       "manual_ip": {
         "data": {
@@ -42,6 +41,16 @@
           "mail": "Indirizzo email del tuo account BOSE",
           "password": "Password del tuo account BOSE"
         }
+      },
+      "account": {
+        "description": "L'altoparlante su {ip} non può essere controllato senza il cloud Bose. Inserisci le credenziali del tuo account Bose per configurarlo.",
+        "data": {
+          "mail": "Indirizzo email del tuo account BOSE",
+          "password": "Password del tuo account BOSE"
+        }
+      },
+      "zeroconf_confirm_local": {
+        "description": "È stato rilevato un dispositivo Bose ({name}) su {ip}. Può essere controllato senza il cloud Bose, quindi non serve un account Bose. Vuoi configurarlo?"
       }
     }
   },
@@ -291,6 +300,16 @@
     "set_bluetooth_pairable": {
       "description": "Metti lo speaker in modalità di associazione Bluetooth, così un nuovo dispositivo può associarsi.",
       "name": "Attiva associazione Bluetooth"
+    }
+  },
+  "selector": {
+    "speaker": {
+      "options": {
+        "local": "nessun account necessario",
+        "cloud": "account Bose richiesto",
+        "manual": "Inserisci l'indirizzo IP manualmente",
+        "none": "Nessuno trovato"
+      }
     }
   }
 }

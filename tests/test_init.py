@@ -3,9 +3,13 @@
 from types import SimpleNamespace
 
 import bose
-import pytest
 from bose import async_migrate_unique_id, registerAccessories
 from bose.const import DOMAIN
+from pybose.BoseAuth import BoseAuth
+from pybose.BoseSpeaker import BoseRequestException
+import pytest
+
+from homeassistant.exceptions import ConfigEntryAuthFailed
 
 
 class FakeConfigEntries:
@@ -167,8 +171,37 @@ async def test_failed_connect_closes_the_connection(monkeypatch):
     monkeypatch.setattr(bose, "BoseSpeaker", FailingConnectSpeaker)
     entry = SimpleNamespace(data={"ip": "1.2.3.4"})
 
-    assert await bose.connect_to_bose(None, entry, None) is None
+    assert await bose.connect_to_bose(None, entry, BoseAuth()) is None
     assert FailingConnectSpeaker.instances[0].disconnected
+
+
+class RejectingSpeaker(FailingConnectSpeaker):
+    """A speaker that rejects the token it was given."""
+
+    async def connect(self) -> None:
+        """Reject the token like a speaker that needs the Bose cloud."""
+        raise BoseRequestException("GET", "/system/capabilities", {}, 401, 401, "x")
+
+
+async def test_rejected_empty_token_asks_for_the_account(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A local entry whose speaker stops accepting an empty token asks for the account."""
+    FailingConnectSpeaker.instances.clear()
+    monkeypatch.setattr(bose, "BoseSpeaker", RejectingSpeaker)
+    entry = SimpleNamespace(data={"ip": "1.2.3.4"})
+
+    with pytest.raises(ConfigEntryAuthFailed):
+        await bose.connect_to_bose(None, entry, BoseAuth(use_empty_token=True))
+    assert FailingConnectSpeaker.instances[0].disconnected
+
+
+async def test_rejected_cloud_token_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A rejected cloud token is left to the token refresh, as before."""
+    monkeypatch.setattr(bose, "BoseSpeaker", RejectingSpeaker)
+    entry = SimpleNamespace(data={"ip": "1.2.3.4"})
+
+    assert await bose.connect_to_bose(None, entry, BoseAuth()) is None
 
 
 class StopMonitor(BaseException):

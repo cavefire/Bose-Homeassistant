@@ -25,6 +25,8 @@ from homeassistant.helpers import config_validation as cv, device_registry as dr
 from . import config_flow
 from .const import (
     _LOGGER,
+    ACCOUNT_REQUIRED_STATUSES,
+    CONF_LOCAL_CONTROL,
     DOMAIN,
     REQUEST_TIMEOUT,
     TOKEN_REFRESH_DELAY,
@@ -67,8 +69,6 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     async_migrate_unique_id(hass, config_entry)
     await async_show_notice(hass)
 
-    auth = BoseAuth()
-
     hass.data.setdefault(DOMAIN, {})
 
     # Store device data in a separate dict (instead of modifying config_entry.data)
@@ -76,44 +76,11 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         "config": config_entry.data  # Store configuration data
     }
 
-    if (
-        config_entry.data.get("access_token") is not None
-        and config_entry.data.get("refresh_token") is not None
-        and config_entry.data.get("bose_person_id") is not None
-        and config_entry.data.get("azure_refresh_token") is not None
-    ):
-        # Using existing access token
-        _LOGGER.debug("Using existing access token for %s", config_entry.data["mail"])
-        auth.set_access_token(
-            config_entry.data["access_token"],
-            config_entry.data["refresh_token"],
-            config_entry.data["bose_person_id"],
-        )
-        # Set Azure refresh token which is required for token refresh
-        auth.set_azure_refresh_token(config_entry.data["azure_refresh_token"])
-
-        # The speaker rejects an expired token, and the periodic refresh only
-        # starts after a successful setup, so refresh an expired token first.
-        if not auth.is_token_valid():
-            _LOGGER.info(
-                "Access token for %s has expired, refreshing it",
-                config_entry.data["mail"],
-            )
-            # refresh_token raises ConfigEntryAuthFailed if the refresh token
-            # was rejected; any other failure is retried later.
-            if not await refresh_token(hass, config_entry, auth):
-                raise ConfigEntryNotReady(
-                    f"Could not refresh the expired access token for {config_entry.data['mail']}"
-                )
-    else:
-        # Missing tokens - trigger reauthentication
-        _LOGGER.warning(
-            "Missing authentication tokens for %s, triggering reauthentication",
-            config_entry.data.get("mail"),
-        )
-        raise ConfigEntryAuthFailed(
-            f"Authentication required for {config_entry.data.get('mail')}"
-        )
+    auth = (
+        BoseAuth(use_empty_token=True)
+        if config_entry.data.get(CONF_LOCAL_CONTROL)
+        else await async_setup_auth(hass, config_entry)
+    )
 
     speaker = await connect_to_bose(hass, config_entry, auth)
 
@@ -161,10 +128,11 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
             f"The Bose speaker at {config_entry.data['ip']} did not answer during setup: {err}"
         ) from err
 
-    # Owned by the entry, so an unload, reload or failed setup cancels it (#125).
-    config_entry.async_create_background_task(
-        hass, refresh_token_thread(hass, config_entry, auth), "Refresh token"
-    )
+    if not auth.uses_empty_token:
+        # Owned by the entry, so an unload, reload or failed setup cancels it (#125).
+        config_entry.async_create_background_task(
+            hass, refresh_token_thread(hass, config_entry, auth), "Refresh token"
+        )
 
     # Register device in Home Assistant
     device_registry = dr.async_get(hass)
@@ -226,9 +194,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     try:
         # Not all Devices have accessories like "Bose Portable Smart Speaker"
         accessories = await speaker.get_accessories()
-        await registerAccessories(
-            hass, config_entry, accessories, speaker_device.id
-        )
+        await registerAccessories(hass, config_entry, accessories, speaker_device.id)
     except Exception:  # noqa: BLE001
         accessories = []
     hass.data[DOMAIN][config_entry.entry_id]["accessories"] = accessories
@@ -254,6 +220,45 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     )
 
     return True
+
+
+async def async_setup_auth(hass: HomeAssistant, config_entry: ConfigEntry) -> BoseAuth:
+    """Return a BoseAuth holding the entry's valid cloud token."""
+    auth = BoseAuth()
+
+    if (
+        config_entry.data.get("access_token") is not None
+        and config_entry.data.get("refresh_token") is not None
+        and config_entry.data.get("bose_person_id") is not None
+        and config_entry.data.get("azure_refresh_token") is not None
+    ):
+        _LOGGER.debug("Using existing access token for %s", config_entry.data["mail"])
+        auth.set_access_token(
+            config_entry.data["access_token"],
+            config_entry.data["refresh_token"],
+            config_entry.data["bose_person_id"],
+        )
+        auth.set_azure_refresh_token(config_entry.data["azure_refresh_token"])
+
+        if not auth.is_token_valid():
+            _LOGGER.info(
+                "Access token for %s has expired, refreshing it",
+                config_entry.data["mail"],
+            )
+            if not await refresh_token(hass, config_entry, auth):
+                raise ConfigEntryNotReady(
+                    f"Could not refresh the expired access token for {config_entry.data['mail']}"
+                )
+    else:
+        _LOGGER.warning(
+            "Missing authentication tokens for %s, triggering reauthentication",
+            config_entry.data.get("mail"),
+        )
+        raise ConfigEntryAuthFailed(
+            f"Authentication required for {config_entry.data.get('mail')}"
+        )
+
+    return auth
 
 
 async def refresh_token_thread(
@@ -448,6 +453,9 @@ async def reconnection_monitor(
                         config_entry.data["guid"],
                     )
 
+            except ConfigEntryAuthFailed:
+                config_entry.async_start_reauth(hass)
+                break
             except Exception:  # noqa: BLE001
                 _LOGGER.exception(
                     "Error during reconnection attempt for %s",
@@ -657,6 +665,14 @@ async def connect_to_bose(
                 await speaker.disconnect()
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Could not close the failed connection to %s", data["ip"])
+        if (
+            auth.uses_empty_token
+            and isinstance(e, BoseRequestException)
+            and e.http_status in ACCOUNT_REQUIRED_STATUSES
+        ):
+            raise ConfigEntryAuthFailed(
+                f"The Bose speaker at {data['ip']} no longer accepts control without a Bose account"
+            ) from e
         return None
 
     return speaker

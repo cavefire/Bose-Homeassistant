@@ -23,11 +23,10 @@
             },
             "user": {
                 "data": {
-                    "device": "Select your BOSE device",
-                    "mail": "Email address of your BOSE account",
-                    "manual_ip": "Enter IP address manually",
-                    "password": "Password of your BOSE account"
-                }
+                    "device": "Speaker",
+                    "manual_ip": "Enter IP address manually"
+                },
+                "description": "**No Bose account needed**\n{local_speakers}\n\n**Bose account required**\n{cloud_speakers}\n\nSelect your speaker, or enter its IP address if it is not listed."
             },
             "zeroconf_confirm": {
                 "description": "A Bose device ({name}) was discovered at {ip}. Enter your Bose account credentials to set it up.",
@@ -76,6 +75,16 @@
                 "data_description": {
                     "chromecast_auto_enable": "When enabled, Chromecast functionality will be automatically activated when connecting to the device. Chromecast is needed for TTS and media playback via the media player entity!"
                 }
+            },
+            "account": {
+                "description": "The speaker at {ip} cannot be controlled without the Bose cloud. Enter your Bose account credentials to set it up.",
+                "data": {
+                    "mail": "Email address of your BOSE account",
+                    "password": "Password of your BOSE account"
+                }
+            },
+            "zeroconf_confirm_local": {
+                "description": "A Bose device ({name}) was discovered at {ip}. It can be controlled without the Bose cloud, so no Bose account is needed. Do you want to set it up?"
             }
         }
     },
@@ -325,6 +334,16 @@
         "set_bluetooth_pairable": {
             "description": "Put the speaker into Bluetooth pairing mode, so a new device can pair with it.",
             "name": "Enable Bluetooth Pairing"
+        }
+    },
+    "selector": {
+        "speaker": {
+            "options": {
+                "local": "no account needed",
+                "cloud": "Bose account required",
+                "manual": "Enter IP address manually",
+                "none": "None found"
+            }
         }
     }
 }

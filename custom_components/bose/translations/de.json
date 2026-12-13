@@ -18,11 +18,10 @@
     "step": {
       "user": {
         "data": {
-          "device": "Wähle dein BOSE‑Gerät",
-          "mail": "E‑Mail‑Adresse deines BOSE‑Kontos",
-          "manual_ip": "IP-Adresse manuell eingeben",
-          "password": "Passwort deines BOSE‑Kontos"
-        }
+          "device": "Lautsprecher",
+          "manual_ip": "IP-Adresse manuell eingeben"
+        },
+        "description": "**Kein Bose‑Konto nötig**\n{local_speakers}\n\n**Bose‑Konto erforderlich**\n{cloud_speakers}\n\nWähle deinen Lautsprecher aus oder gib seine IP‑Adresse ein, falls er nicht aufgeführt ist."
       },
       "manual_ip": {
         "data": {
@@ -42,6 +41,16 @@
           "mail": "E‑Mail‑Adresse deines BOSE‑Kontos",
           "password": "Passwort deines BOSE‑Kontos"
         }
+      },
+      "account": {
+        "description": "Der Lautsprecher unter {ip} kann nicht ohne die Bose‑Cloud gesteuert werden. Gib deine Bose‑Kontodaten ein, um ihn einzurichten.",
+        "data": {
+          "mail": "E‑Mail‑Adresse deines BOSE‑Kontos",
+          "password": "Passwort deines BOSE‑Kontos"
+        }
+      },
+      "zeroconf_confirm_local": {
+        "description": "Ein Bose‑Gerät ({name}) wurde unter {ip} erkannt. Es kann ohne die Bose‑Cloud gesteuert werden, ein Bose‑Konto ist also nicht nötig. Möchtest du es einrichten?"
       }
     }
   },
@@ -291,6 +300,16 @@
     "set_bluetooth_pairable": {
       "description": "Versetze den Lautsprecher in den Bluetooth‑Kopplungsmodus, damit sich ein neues Gerät koppeln kann.",
       "name": "Bluetooth‑Kopplung aktivieren"
+    }
+  },
+  "selector": {
+    "speaker": {
+      "options": {
+        "local": "kein Konto nötig",
+        "cloud": "Bose‑Konto erforderlich",
+        "manual": "IP‑Adresse manuell eingeben",
+        "none": "Keine gefunden"
+      }
     }
   }
 }

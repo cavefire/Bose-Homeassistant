@@ -1,12 +1,13 @@
 """Config flow for Bose integration."""
 
 import asyncio
+from collections.abc import Iterable
 import time
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pybose.BoseAuth import BoseAuth
 from pybose.BoseDiscovery import BoseDiscovery
-from pybose.BoseSpeaker import BoseSpeaker
+from pybose.BoseSpeaker import BoseRequestException, BoseSpeaker
 import voluptuous as vol
 from zeroconf import ServiceBrowser
 
@@ -21,7 +22,9 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .const import (
     _LOGGER,
+    ACCOUNT_REQUIRED_STATUSES,
     CONF_CHROMECAST_AUTO_ENABLE,
+    CONF_LOCAL_CONTROL,
     DOMAIN,
     REQUEST_TIMEOUT,
     SIGNAL_OPTIONS_UPDATED,
@@ -47,6 +50,20 @@ async def async_fetch_speaker_info(auth: BoseAuth, ip: str) -> tuple[str, dict]:
                 await speaker.disconnect()
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Could not close the connection to %s cleanly", ip)
+
+
+async def async_probe_local_control(ip: str) -> tuple[str, dict] | None:
+    """Return the identity of a speaker that accepts an empty token.
+
+    Return None if the speaker needs a token from the Bose cloud.
+    """
+    try:
+        return await async_fetch_speaker_info(BoseAuth(use_empty_token=True), ip)
+    except BoseRequestException as err:
+        if err.http_status not in ACCOUNT_REQUIRED_STATUSES:
+            raise
+        _LOGGER.debug("The speaker at %s needs a Bose account: %s", ip, err)
+        return None
 
 
 async def Discover_Bose_Devices(hass: HomeAssistant):
@@ -79,6 +96,11 @@ async def Discover_Bose_Devices(hass: HomeAssistant):
     return await hass.async_add_executor_job(_run_discovery)
 
 
+def _markdown_list(items: Iterable[str], empty: str) -> str:
+    """Return the items as a Markdown list, or the empty text without items."""
+    return "\n".join(f"- {item}" for item in items) or empty
+
+
 class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Bose integration."""
 
@@ -86,11 +108,14 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         """Initialize the Bose config flow."""
-        self.discovered_ips = []  # List to store discovered IPs
+        # Discovered speakers not set up yet, see _async_probe_discovered.
+        self._probed: dict[str, tuple[str, dict] | None] | None = None
         self.mail = None
         self.password = None
         self._auth = None
         self._discovered_device = None
+        self._local_identity: tuple[str, dict] | None = None
+        self._account_ip: str | None = None
         self._reauth_entry = None
         # Why the last login failed, shown in the form (issues #126, #131).
         self._login_failure_reason: str | None = None
@@ -104,85 +129,117 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return BoseOptionsFlowHandler(config_entry)
 
     async def async_step_user(self, user_input=None) -> ConfigFlowResult:
-        """Handle the initial step."""
-        errors = {}
+        """Let the user pick a discovered speaker or enter its address."""
+        if self._probed is None:
+            self._probed = await self._async_probe_discovered()
 
         if user_input is not None:
-            self.mail = user_input["mail"]
-            self.password = user_input["password"]
+            ip = user_input["device"]
+            if ip == "manual" or ip not in self._probed:
+                return await self.async_step_manual_ip()
+            identity = self._probed[ip]
+            if identity is None:
+                self._account_ip = ip
+                return await self.async_step_account()
+            return await self._async_create_local_entry(ip, *identity)
 
-            login_response = await self.hass.async_add_executor_job(
-                self._login, self.mail, self.password
-            )
-
-            if login_response:
-                if user_input.get("device") == "manual" or not user_input.get("device"):
-                    return await self.async_step_manual_ip()
-
-                # User selected a discovered IP
-                ip = user_input["device"]
-                try:
-                    return await self._get_device_info(self.mail, self.password, ip)
-                except AbortFlow:
-                    raise
-                except Exception as e:  # noqa: BLE001
-                    _LOGGER.exception("Unexpected error", exc_info=e)
-                    errors["base"] = "auth_failed"
-            else:
-                errors["base"] = self._login_error()
-
-        # Perform discovery to populate the dropdown
-        if not self.discovered_ips:
-            try:
-                self.discovered_ips = await self._discover_devices()
-            except Exception as e:  # noqa: BLE001
-                _LOGGER.exception("Discovery failed", exc_info=e)
-                self.discovered_ips = []
-
-        ip_options = {ip: ip for ip in self.discovered_ips}
-        try:
-            translations = await translation_helper.async_get_translations(
-                self.hass, self.hass.config.language, "config", integrations=[DOMAIN]
-            )
-            manual_label = translations.get(
-                f"component.{DOMAIN}.config.step.user.data.manual_ip",
-                "Enter IP Manually",
-            )
-        except (ValueError, RuntimeError):
-            manual_label = "Enter IP Manually"
-
-        ip_options["manual"] = manual_label
-
-        # Show the form for input
-        data_schema = vol.Schema(
-            {
-                vol.Required("mail"): str,
-                vol.Required("password"): str,
-                vol.Required("device", default="manual"): vol.In(ip_options),
-            }
-        )
+        texts = await self._async_selector_texts()
+        local = {
+            ip: f"{identity[1]['name']} ({ip})"
+            for ip, identity in self._probed.items()
+            if identity is not None
+        }
+        cloud = {ip: ip for ip, identity in self._probed.items() if identity is None}
+        options = [
+            *(
+                selector.SelectOptionDict(value=ip, label=f"{label} · {texts['local']}")
+                for ip, label in local.items()
+            ),
+            *(
+                selector.SelectOptionDict(value=ip, label=f"{label} · {texts['cloud']}")
+                for ip, label in cloud.items()
+            ),
+            selector.SelectOptionDict(value="manual", label=texts["manual"]),
+        ]
 
         return self.async_show_form(
             step_id="user",
-            data_schema=data_schema,
-            errors=errors,
-            description_placeholders={"reason": self._login_failure_reason or ""},
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        "device", default=options[0]["value"]
+                    ): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=options, mode=selector.SelectSelectorMode.LIST
+                        )
+                    ),
+                }
+            ),
+            description_placeholders={
+                "local_speakers": _markdown_list(local.values(), texts["none"]),
+                "cloud_speakers": _markdown_list(cloud.values(), texts["none"]),
+            },
         )
+
+    async def _async_probe_discovered(self) -> dict[str, tuple[str, dict] | None]:
+        """Probe every discovered speaker that is not set up yet with an empty token.
+
+        Map each address to the speaker's identity, or to None if it needs a
+        Bose account. Speakers that do not answer are left out.
+        """
+        try:
+            devices = await Discover_Bose_Devices(self.hass)
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Discovery failed")
+            return {}
+
+        configured = {
+            entry.data.get("guid")
+            for entry in self._async_current_entries(include_ignore=False)
+        }
+        devices = [device for device in devices if device["guid"] not in configured]
+        results = await asyncio.gather(
+            *(async_probe_local_control(device["ip"]) for device in devices),
+            return_exceptions=True,
+        )
+
+        probed: dict[str, tuple[str, dict] | None] = {}
+        for device, result in zip(devices, results, strict=True):
+            if isinstance(result, BaseException):
+                _LOGGER.debug(
+                    "Leaving out the speaker at %s, it did not answer: %s",
+                    device["ip"],
+                    result,
+                )
+                continue
+            probed[device["ip"]] = result
+        return probed
+
+    async def _async_selector_texts(self) -> dict[str, str]:
+        """Return the texts of the speaker list in the user's language."""
+        texts = {
+            "local": "no account needed",
+            "cloud": "Bose account required",
+            "manual": "Enter IP address manually",
+            "none": "None found",
+        }
+        try:
+            translations = await translation_helper.async_get_translations(
+                self.hass, self.hass.config.language, "selector", integrations=[DOMAIN]
+            )
+        except ValueError, RuntimeError:
+            return texts
+        return {
+            key: translations.get(
+                f"component.{DOMAIN}.selector.speaker.options.{key}", default
+            )
+            for key, default in texts.items()
+        }
 
     async def async_step_manual_ip(self, user_input=None) -> ConfigFlowResult:
         """Handle manual IP entry."""
-        errors = {}
-
         if user_input is not None:
-            ip = user_input["manual_ip"]
-
-            try:
-                return await self._get_device_info(self.mail, self.password, ip)
-            except AbortFlow:
-                raise
-            except Exception as e:  # noqa: BLE001
-                _LOGGER.exception("Unexpected error", exc_info=e)
-                errors["base"] = "auth_failed"
+            return await self._async_setup_without_account(user_input["manual_ip"])
 
         # Show the form for manual IP input
         data_schema = vol.Schema(
@@ -199,14 +256,88 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 f"component.{DOMAIN}.config.step.user.data.manual_ip",
                 "Enter the IP address of your Bose device manually if it wasn't discovered.",
             )
-        except (ValueError, RuntimeError):
+        except ValueError, RuntimeError:
             manual_note = "Enter the IP address of your Bose device manually if it wasn't discovered."
 
         return self.async_show_form(
             step_id="manual_ip",
             data_schema=data_schema,
-            errors=errors,
             description_placeholders={"note": manual_note},
+        )
+
+    async def _async_setup_without_account(self, ip: str) -> ConfigFlowResult:
+        """Set up a speaker that accepts an empty token, or ask for the account."""
+        try:
+            identity = await async_probe_local_control(ip)
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Failed to connect to the speaker at %s", ip)
+            return self.async_abort(reason="connect_failed")
+
+        if identity is None:
+            self._account_ip = ip
+            return await self.async_step_account()
+        return await self._async_create_local_entry(ip, *identity)
+
+    async def _async_create_local_entry(
+        self, ip: str, guid: str, system_info: dict
+    ) -> ConfigFlowResult:
+        """Create the entry of a speaker that is controlled without the cloud."""
+        if not system_info:
+            return self.async_abort(reason="info_failed")
+
+        await self.async_set_unique_id(guid)
+        self._abort_if_unique_id_configured()
+        if self._entry_for_guid(guid) is not None:
+            return self.async_abort(reason="already_configured")
+
+        return self.async_create_entry(
+            title=f"{system_info['name']}",
+            data={
+                CONF_LOCAL_CONTROL: True,
+                "ip": ip,
+                "guid": guid,
+                "serial": system_info["serialNumber"],
+                "name": system_info["name"],
+            },
+            options={CONF_CHROMECAST_AUTO_ENABLE: True},
+        )
+
+    async def async_step_account(self, user_input=None) -> ConfigFlowResult:
+        """Ask for the Bose account of a speaker that rejected an empty token."""
+        errors = {}
+
+        if user_input is not None:
+            self.mail = user_input["mail"]
+            self.password = user_input["password"]
+
+            if await self.hass.async_add_executor_job(
+                self._login, self.mail, self.password
+            ):
+                try:
+                    return await self._get_device_info(
+                        self.mail, self.password, self._account_ip
+                    )
+                except AbortFlow:
+                    raise
+                except Exception as e:  # noqa: BLE001
+                    _LOGGER.exception("Unexpected error", exc_info=e)
+                    errors["base"] = "auth_failed"
+            else:
+                errors["base"] = self._login_error()
+
+        return self.async_show_form(
+            step_id="account",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("mail"): str,
+                    vol.Required("password"): str,
+                }
+            ),
+            errors=errors,
+            description_placeholders={
+                "ip": self._account_ip or "",
+                "reason": self._login_failure_reason or "",
+            },
         )
 
     def _entry_for_guid(self, guid: str):
@@ -215,11 +346,6 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if entry.data.get("guid") == guid:
                 return entry
         return None
-
-    async def _discover_devices(self):
-        """Discover devices using BoseDiscovery in an executor."""
-        devices = await Discover_Bose_Devices(self.hass)
-        return [device["ip"] for device in devices]
 
     def _login(self, email, password):
         """Authenticate and retrieve the control token."""
@@ -342,7 +468,41 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         self.context["title_placeholders"] = {"name": self._discovered_device["name"]}
 
+        try:
+            self._local_identity = await async_probe_local_control(discovery_info.host)
+        except Exception:  # noqa: BLE001
+            # Asking for the account still lets the user set it up.
+            _LOGGER.debug(
+                "Could not check whether %s accepts an empty token",
+                discovery_info.host,
+                exc_info=True,
+            )
+        if self._local_identity is not None:
+            return await self.async_step_zeroconf_confirm_local()
+
         return await self.async_step_zeroconf_confirm()
+
+    async def async_step_zeroconf_confirm_local(
+        self, user_input=None
+    ) -> ConfigFlowResult:
+        """Confirm a discovered speaker that is controlled without the cloud."""
+        if TYPE_CHECKING:
+            assert self._discovered_device is not None
+            assert self._local_identity is not None
+
+        if user_input is not None:
+            return await self._async_create_local_entry(
+                self._discovered_device["ip"], *self._local_identity
+            )
+
+        self._set_confirm_only()
+        return self.async_show_form(
+            step_id="zeroconf_confirm_local",
+            description_placeholders={
+                "name": self._discovered_device["name"],
+                "ip": self._discovered_device["ip"],
+            },
+        )
 
     async def async_step_zeroconf_confirm(self, user_input=None) -> ConfigFlowResult:
         """Handle zeroconf confirmation step."""
@@ -488,6 +648,7 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         self._reauth_entry,
                         data={
                             **self._reauth_entry.data,
+                            CONF_LOCAL_CONTROL: False,
                             "mail": mail,
                             "access_token": tokens.get("access_token"),
                             "refresh_token": tokens.get("refresh_token"),
@@ -519,7 +680,6 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 "reason": self._login_failure_reason or "",
             },
         )
-
 
 
 class BoseOptionsFlowHandler(OptionsFlow):

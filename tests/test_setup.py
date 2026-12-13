@@ -94,6 +94,14 @@ def _no_discovery(monkeypatch):
     monkeypatch.setattr(bose.config_flow, "Discover_Bose_Devices", nothing_found)
 
 
+@pytest.fixture(autouse=True)
+def _no_notice(monkeypatch):
+    async def no_notice(hass):
+        return None
+
+    monkeypatch.setattr(bose, "async_show_notice", no_notice)
+
+
 async def test_unreachable_speaker_asks_for_a_retry(monkeypatch):
     """An unreachable speaker must not fail the entry for good (issue #95)."""
 
@@ -298,3 +306,35 @@ async def test_background_tasks_belong_to_the_entry(monkeypatch):
 
     assert entry.tasks == ["Refresh token"]
     assert hass.tasks == []
+
+
+async def test_local_entry_is_set_up_without_the_cloud(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An entry without an account connects without a token and never refreshes one."""
+    speaker = NetworkStatusSpeaker({})
+    auths = []
+
+    async def connects(hass, entry, auth):
+        auths.append(auth)
+        return speaker
+
+    def stop(*args, **kwargs):
+        raise SetupDone
+
+    monkeypatch.setattr(bose, "connect_to_bose", connects)
+    monkeypatch.setattr(bose.dr, "async_get", lambda hass: FakeDeviceRegistry())
+    monkeypatch.setattr(bose, "BoseCoordinator", stop)
+    entry = FakeEntry(
+        entry_id="e1",
+        title="Kitchen",
+        unique_id="guid-1",
+        data={"local_control": True, "ip": "1.2.3.4", "guid": "guid-1"},
+        tasks=[],
+    )
+
+    with pytest.raises(SetupDone):
+        await async_setup_entry(_hass(), entry)
+
+    assert [auth.uses_empty_token for auth in auths] == [True]
+    assert entry.tasks == []
