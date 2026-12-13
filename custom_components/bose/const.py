@@ -12,6 +12,7 @@ REQUEST_TIMEOUT = 10  # seconds
 TOKEN_RETRY_DELAY = 120  # seconds
 
 CONF_LOCAL_CONTROL = "local_control"
+CONF_STATIC_TOKEN = "static_token"
 ACCOUNT_REQUIRED_STATUSES = (401, 403)
 
 # Options key for Chromecast auto-enable setting

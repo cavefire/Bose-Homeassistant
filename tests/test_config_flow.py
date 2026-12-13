@@ -1,12 +1,22 @@
 """Tests for the Bose config flow."""
 
 import asyncio
+import json
 from types import SimpleNamespace
 from typing import Any
 
 from bose import config_flow
-from bose.config_flow import async_fetch_speaker_info, async_probe_local_control
-from bose.const import CONF_LOCAL_CONTROL
+from bose.config_flow import (
+    async_fetch_speaker_info,
+    async_probe_local_control,
+    parse_static_token,
+)
+from bose.const import (
+    CONF_CHROMECAST_AUTO_ENABLE,
+    CONF_LOCAL_CONTROL,
+    CONF_STATIC_TOKEN,
+)
+import jwt
 from pybose.BoseSpeaker import BoseRequestException
 import pytest
 
@@ -275,6 +285,9 @@ def _flow(
     def show_form(**kwargs: Any) -> dict[str, Any]:
         return {"type": "form", **kwargs}
 
+    def show_menu(**kwargs: Any) -> dict[str, Any]:
+        return {"type": "menu", **kwargs}
+
     def create_entry(**kwargs: Any) -> dict[str, Any]:
         return {"type": "create_entry", **kwargs}
 
@@ -288,6 +301,7 @@ def _flow(
     monkeypatch.setattr(flow, "_abort_if_unique_id_configured", lambda **kwargs: None)
     monkeypatch.setattr(flow, "_entry_for_guid", lambda guid: None)
     monkeypatch.setattr(flow, "async_show_form", show_form)
+    monkeypatch.setattr(flow, "async_show_menu", show_menu)
     monkeypatch.setattr(flow, "async_create_entry", create_entry)
     monkeypatch.setattr(flow, "async_abort", abort)
 
@@ -385,12 +399,18 @@ async def test_user_picks_a_speaker_without_account(
 async def test_user_picks_a_speaker_needing_an_account(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Picking a speaker that rejected the empty token asks for the account."""
+    """Picking a speaker that rejected the empty token offers the account or a static token."""
     monkeypatch.setattr(FakeFlowSpeaker, "connect_error", _rejected(401))
     flow = _flow(monkeypatch)
     await flow.async_step_user()
 
     result = await flow.async_step_user({"device": "1.2.3.4"})
+
+    assert (result["type"], result["step_id"]) == ("menu", "auth_method")
+    assert result["menu_options"] == ["account", "static_token_method"]
+    assert result["description_placeholders"] == {"ip": "1.2.3.4"}
+
+    result = await flow.async_step_account()
 
     assert (result["type"], result["step_id"]) == ("form", "account")
     assert result["description_placeholders"]["ip"] == "1.2.3.4"
@@ -414,13 +434,14 @@ async def test_manual_address_creates_a_local_entry(
 async def test_manual_address_asks_for_the_account_when_required(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A speaker entered by hand that rejects the empty token asks for the account."""
+    """A speaker entered by hand that rejects the empty token offers the account or a static token."""
     monkeypatch.setattr(FakeFlowSpeaker, "connect_error", _rejected(401))
     flow = _flow(monkeypatch, discovered=[])
 
     result = await flow.async_step_manual_ip({"manual_ip": "1.2.3.4"})
 
-    assert (result["type"], result["step_id"]) == ("form", "account")
+    assert (result["type"], result["step_id"]) == ("menu", "auth_method")
+    assert result["menu_options"] == ["account", "static_token_method"]
 
 
 async def test_manual_address_aborts_when_unreachable(
@@ -466,10 +487,235 @@ async def test_zeroconf_offers_a_local_setup(monkeypatch: pytest.MonkeyPatch) ->
 async def test_zeroconf_asks_for_the_account(
     monkeypatch: pytest.MonkeyPatch, error: Exception
 ) -> None:
-    """Without local control the discovered speaker asks for the account as before."""
+    """Without local control the discovered speaker offers the account or a static token."""
     monkeypatch.setattr(FakeFlowSpeaker, "connect_error", error)
     flow = _flow(monkeypatch)
 
     result = await flow.async_step_zeroconf(_zeroconf_info())
 
+    assert (result["type"], result["step_id"]) == ("menu", "auth_method")
+    assert result["menu_options"] == ["zeroconf_confirm", "static_token_method"]
+    assert result["description_placeholders"] == {"ip": "1.2.3.4"}
+
+    result = await flow.async_step_zeroconf_confirm()
+
     assert (result["type"], result["step_id"]) == ("form", "zeroconf_confirm")
+
+
+# 2023-11-14 22:13:20 UTC to 2023-11-15 22:13:20 UTC: long expired, which must not matter.
+TOKEN_IAT = 1700000000
+TOKEN_EXP = 1700086400
+STATIC_TOKEN = jwt.encode(
+    {"iat": TOKEN_IAT, "exp": TOKEN_EXP}, "key", algorithm="HS256"
+)
+STATIC_TOKEN_JSON = json.dumps(
+    {
+        "access_token": STATIC_TOKEN,
+        "refresh_token": "refresh",
+        "bose_person_id": "person-1",
+    }
+)
+
+
+async def _static_token_flow(
+    monkeypatch: pytest.MonkeyPatch,
+) -> config_flow.BoseConfigFlow:
+    """Return a flow that offers the static token for the speaker at 1.2.3.4."""
+    monkeypatch.setattr(FakeFlowSpeaker, "connect_error", _rejected(401))
+    flow = _flow(monkeypatch, discovered=[])
+    result = await flow.async_step_manual_ip({"manual_ip": "1.2.3.4"})
+    assert result["menu_options"] == ["account", "static_token_method"]
+    monkeypatch.setattr(FakeFlowSpeaker, "connect_error", None)
+    FakeFlowSpeaker.instances.clear()
+    return flow
+
+
+async def test_static_token_creates_the_entry(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A static token is used as it is and its validity is shown once set up."""
+    flow = await _static_token_flow(monkeypatch)
+
+    result = await flow.async_step_static_token()
+    assert (result["type"], result["step_id"]) == ("form", "static_token")
+
+    result = await flow.async_step_static_token({CONF_STATIC_TOKEN: STATIC_TOKEN_JSON})
+
+    assert result["type"] == "create_entry"
+    assert result["data"] == {
+        CONF_STATIC_TOKEN: True,
+        "ip": "1.2.3.4",
+        "guid": "guid-1",
+        "serial": "S1",
+        "name": "Kitchen",
+        "access_token": STATIC_TOKEN,
+        "bose_person_id": "person-1",
+    }
+    assert result["options"] == {CONF_CHROMECAST_AUTO_ENABLE: True}
+    assert result["description"] == "static_token"
+    assert result["description_placeholders"] == {
+        "valid_from": "2023-11-14 22:13:20 UTC",
+        "valid_until": "2023-11-15 22:13:20 UTC",
+    }
+    auth = FakeFlowSpeaker.instances[0].bose_auth
+    assert auth.getCachedToken()["access_token"] == STATIC_TOKEN
+
+
+@pytest.mark.parametrize(
+    ("claims", "extra", "valid_from", "person_id"),
+    [
+        pytest.param({"iat": TOKEN_IAT}, {}, "2023-11-14 22:13:20", "", id="iat"),
+        pytest.param(
+            {"iat": TOKEN_IAT, "nbf": TOKEN_IAT + 60},
+            {},
+            "2023-11-14 22:14:20",
+            "",
+            id="nbf_before_iat",
+        ),
+        pytest.param({}, {}, None, "", id="no_start"),
+        pytest.param(
+            {}, {"bosePersonID": "person-2"}, None, "person-2", id="api_person_key"
+        ),
+    ],
+)
+def test_parse_static_token(
+    claims: dict[str, int],
+    extra: dict[str, str],
+    valid_from: str | None,
+    person_id: str,
+) -> None:
+    """The validity starts at nbf, else iat, and both person id spellings are read."""
+    access_token = jwt.encode({**claims, "exp": TOKEN_EXP}, "key", algorithm="HS256")
+
+    token = parse_static_token(json.dumps({"access_token": access_token, **extra}))
+
+    assert token.access_token == access_token
+    assert token.bose_person_id == person_id
+    assert (
+        token.valid_from.strftime("%Y-%m-%d %H:%M:%S") if token.valid_from else None
+    ) == valid_from
+    assert token.valid_until.timestamp() == TOKEN_EXP
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param("not json", id="not_json"),
+        pytest.param("[]", id="not_an_object"),
+        pytest.param('{"refresh_token": "refresh"}', id="no_access_token"),
+        pytest.param('{"access_token": "abc"}', id="not_a_jwt"),
+        pytest.param(
+            json.dumps({"access_token": jwt.encode({"iat": 1}, "key")}), id="no_expiry"
+        ),
+    ],
+)
+async def test_static_token_rejects_invalid_json(
+    monkeypatch: pytest.MonkeyPatch, text: str
+) -> None:
+    """Input that is no usable token is refused before contacting the speaker."""
+    flow = await _static_token_flow(monkeypatch)
+
+    result = await flow.async_step_static_token({CONF_STATIC_TOKEN: text})
+
+    assert (result["type"], result["step_id"]) == ("form", "static_token")
+    assert result["errors"] == {"base": "invalid_token"}
+    assert FakeFlowSpeaker.instances == []
+
+
+@pytest.mark.parametrize(
+    ("error", "form_error"),
+    [
+        pytest.param(_rejected(401), "token_rejected", id="rejected"),
+        pytest.param(OSError("unreachable"), "cannot_connect", id="unreachable"),
+    ],
+)
+async def test_static_token_reports_speaker_errors(
+    monkeypatch: pytest.MonkeyPatch, error: Exception, form_error: str
+) -> None:
+    """A speaker rejecting the token is told apart from one that cannot be reached."""
+    flow = await _static_token_flow(monkeypatch)
+    monkeypatch.setattr(FakeFlowSpeaker, "connect_error", error)
+
+    result = await flow.async_step_static_token({CONF_STATIC_TOKEN: STATIC_TOKEN_JSON})
+
+    assert (result["type"], result["step_id"]) == ("form", "static_token")
+    assert result["errors"] == {"base": form_error}
+
+
+async def test_static_token_method_offers_both_ways(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The static token is either pasted or obtained by signing in once."""
+    flow = await _static_token_flow(monkeypatch)
+
+    result = await flow.async_step_static_token_method()
+
+    assert (result["type"], result["step_id"]) == ("menu", "static_token_method")
+    assert result["menu_options"] == ["static_token", "static_token_login"]
+
+
+async def test_static_token_login_shows_the_token(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Signing in once shows the token and stores neither account nor refresh token."""
+    flow = await _static_token_flow(monkeypatch)
+
+    def login(email: str, password: str) -> dict[str, str]:
+        return {
+            "access_token": STATIC_TOKEN,
+            "refresh_token": "refresh",
+            "bose_person_id": "person-1",
+        }
+
+    monkeypatch.setattr(flow, "_login", login)
+
+    result = await flow.async_step_static_token_login(
+        {"mail": "user@example.com", "password": "secret"}
+    )
+
+    assert (result["type"], result["step_id"]) == ("form", "static_token_obtained")
+    placeholders = result["description_placeholders"]
+    assert placeholders["valid_from"] == "2023-11-14 22:13:20 UTC"
+    assert placeholders["valid_until"] == "2023-11-15 22:13:20 UTC"
+    # The shown token can be pasted into the static token step later.
+    shown = parse_static_token(placeholders["token_json"])
+    assert (shown.access_token, shown.bose_person_id) == (STATIC_TOKEN, "person-1")
+
+    result = await flow.async_step_static_token_obtained({})
+
+    assert result["type"] == "create_entry"
+    assert result["data"] == {
+        CONF_STATIC_TOKEN: True,
+        "ip": "1.2.3.4",
+        "guid": "guid-1",
+        "serial": "S1",
+        "name": "Kitchen",
+        "access_token": STATIC_TOKEN,
+        "bose_person_id": "person-1",
+    }
+    assert result["description"] == "static_token"
+
+
+async def test_static_token_login_reports_a_failed_login(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A failed sign-in says why and does not contact the speaker."""
+
+    class FailingAuth:
+        def getControlToken(self, email, password, forceNew=False):
+            raise ValueError("Wrong password")
+
+    flow = await _static_token_flow(monkeypatch)
+    # Sign in for real, against a Bose cloud that rejects the password.
+    monkeypatch.delattr(flow, "_login")
+    monkeypatch.setattr(config_flow, "BoseAuth", FailingAuth)
+
+    result = await flow.async_step_static_token_login(
+        {"mail": "user@example.com", "password": "wrong"}
+    )
+
+    assert (result["type"], result["step_id"]) == ("form", "static_token_login")
+    assert result["errors"] == {"base": "login_failed"}
+    assert result["description_placeholders"] == {
+        "ip": "1.2.3.4",
+        "reason": "Wrong password",
+    }
+    assert FakeFlowSpeaker.instances == []

@@ -13,7 +13,10 @@
         },
         "error": {
             "auth_failed": "Authentication with your BOSE account failed. Please check your email address and password.",
-            "login_failed": "Signing in to your Bose account failed: {reason}"
+            "login_failed": "Signing in to your Bose account failed: {reason}",
+            "invalid_token": "This is not valid token JSON. It needs an `access_token` that is a JWT with an expiry.",
+            "token_rejected": "The speaker rejected the token. Check that the speaker's clock is within the token's validity.",
+            "cannot_connect": "Failed to connect to the speaker. Make sure it is powered on and reachable."
         },
         "step": {
             "manual_ip": {
@@ -85,7 +88,44 @@
             },
             "zeroconf_confirm_local": {
                 "description": "A Bose device ({name}) was discovered at {ip}. It can be controlled without the Bose cloud, so no Bose account is needed. Do you want to set it up?"
+            },
+            "auth_method": {
+                "description": "The speaker at {ip} cannot be controlled without a token from the Bose cloud. How do you want to provide it?",
+                "menu_options": {
+                    "account": "Sign in with my Bose account",
+                    "zeroconf_confirm": "Sign in with my Bose account",
+                    "static_token_method": "Use a static token"
+                }
+            },
+            "static_token": {
+                "description": "Paste the token JSON for the speaker at {ip}, as printed by pybose's `examples/auth.py`. The token is never refreshed: it keeps working only while the speaker's clock is within the token's validity.",
+                "data": {
+                    "static_token": "Token JSON"
+                },
+                "data_description": {
+                    "static_token": "Needs `access_token`; `bose_person_id` is used to enable Chromecast."
+                }
+            },
+            "static_token_method": {
+                "description": "A static token is never refreshed. It keeps working only while the speaker's clock is within the token's validity.",
+                "menu_options": {
+                    "static_token": "Enter the token JSON",
+                    "static_token_login": "Sign in once to obtain a token"
+                }
+            },
+            "static_token_login": {
+                "description": "Sign in to your Bose account once to obtain a token for the speaker at {ip}. Your email address and password are not stored, and the token is never refreshed.",
+                "data": {
+                    "mail": "Email address of your BOSE account",
+                    "password": "Password of your BOSE account"
+                }
+            },
+            "static_token_obtained": {
+                "description": "The speaker accepted the token. It is valid between {valid_from} and {valid_until}.\n\nCopy and keep this token to set up the speaker again later without signing in:\n\n```\n{token_json}\n```"
             }
+        },
+        "create_entry": {
+            "static_token": "The speaker was set up with a static token. The token is valid between {valid_from} and {valid_until}.\nMake sure your NTP server always sets a time at least 4 hours before the token expires."
         }
     },
     "options": {

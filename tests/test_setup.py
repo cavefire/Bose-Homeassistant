@@ -338,3 +338,47 @@ async def test_local_entry_is_set_up_without_the_cloud(
 
     assert [auth.uses_empty_token for auth in auths] == [True]
     assert entry.tasks == []
+
+
+async def test_static_token_entry_never_refreshes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A static token is used even after its expiry and is never refreshed."""
+    speaker = NetworkStatusSpeaker({})
+    tokens = []
+
+    async def connects(hass, entry, auth):
+        tokens.append(auth.getCachedToken())
+        return speaker
+
+    async def must_not_refresh(hass, entry, auth):
+        raise AssertionError("refreshed a static token")
+
+    def stop(*args, **kwargs):
+        raise SetupDone
+
+    monkeypatch.setattr(bose, "connect_to_bose", connects)
+    monkeypatch.setattr(bose, "refresh_token", must_not_refresh)
+    monkeypatch.setattr(bose.dr, "async_get", lambda hass: FakeDeviceRegistry())
+    monkeypatch.setattr(bose, "BoseCoordinator", stop)
+    entry = FakeEntry(
+        entry_id="e1",
+        title="Kitchen",
+        unique_id="guid-1",
+        data={
+            "static_token": True,
+            "ip": "1.2.3.4",
+            "guid": "guid-1",
+            "access_token": EXPIRED_TOKEN,
+            "bose_person_id": "p",
+        },
+        tasks=[],
+    )
+
+    with pytest.raises(SetupDone):
+        await async_setup_entry(_hass(), entry)
+
+    assert tokens == [
+        {"access_token": EXPIRED_TOKEN, "refresh_token": "", "bose_person_id": "p"}
+    ]
+    assert entry.tasks == []

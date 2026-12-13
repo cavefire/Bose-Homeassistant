@@ -13,7 +13,10 @@
     },
     "error": {
       "auth_failed": "Authentifizierung mit deinem BOSE‑Konto fehlgeschlagen. Überprüfe deine E‑Mail‑Adresse und dein Passwort.",
-      "login_failed": "Die Anmeldung bei deinem Bose-Konto ist fehlgeschlagen: {reason}"
+      "login_failed": "Die Anmeldung bei deinem Bose-Konto ist fehlgeschlagen: {reason}",
+      "invalid_token": "Das ist kein gültiges Token‑JSON. Es braucht ein `access_token`, das ein JWT mit Ablaufzeit ist.",
+      "token_rejected": "Der Lautsprecher hat das Token abgelehnt. Prüfe, ob die Uhr des Lautsprechers innerhalb der Gültigkeit des Tokens liegt.",
+      "cannot_connect": "Verbindung zum Lautsprecher fehlgeschlagen. Stelle sicher, dass er eingeschaltet und erreichbar ist."
     },
     "step": {
       "user": {
@@ -51,7 +54,44 @@
       },
       "zeroconf_confirm_local": {
         "description": "Ein Bose‑Gerät ({name}) wurde unter {ip} erkannt. Es kann ohne die Bose‑Cloud gesteuert werden, ein Bose‑Konto ist also nicht nötig. Möchtest du es einrichten?"
+      },
+      "auth_method": {
+        "description": "Der Lautsprecher unter {ip} kann nicht ohne ein Token aus der Bose‑Cloud gesteuert werden. Wie möchtest du es angeben?",
+        "menu_options": {
+          "account": "Mit meinem Bose‑Konto anmelden",
+          "zeroconf_confirm": "Mit meinem Bose‑Konto anmelden",
+          "static_token_method": "Statischen Token verwenden"
+        }
+      },
+      "static_token": {
+        "description": "Füge das Token‑JSON für den Lautsprecher unter {ip} ein, wie es `examples/auth.py` von pybose ausgibt. Das Token wird nie erneuert: Es funktioniert nur, solange die Uhr des Lautsprechers innerhalb seiner Gültigkeit liegt.",
+        "data": {
+          "static_token": "Token‑JSON"
+        },
+        "data_description": {
+          "static_token": "Benötigt `access_token`; `bose_person_id` wird zum Aktivieren von Chromecast verwendet."
+        }
+      },
+      "static_token_method": {
+        "description": "Ein statischer Token wird nie erneuert. Er funktioniert nur, solange die Uhr des Lautsprechers innerhalb seiner Gültigkeit liegt.",
+        "menu_options": {
+          "static_token": "Token‑JSON eingeben",
+          "static_token_login": "Einmal anmelden, um einen Token zu erhalten"
+        }
+      },
+      "static_token_login": {
+        "description": "Melde dich einmal bei deinem Bose‑Konto an, um einen Token für den Lautsprecher unter {ip} zu erhalten. E‑Mail‑Adresse und Passwort werden nicht gespeichert, und der Token wird nie erneuert.",
+        "data": {
+          "mail": "E‑Mail‑Adresse deines BOSE‑Kontos",
+          "password": "Passwort deines BOSE‑Kontos"
+        }
+      },
+      "static_token_obtained": {
+        "description": "Der Lautsprecher hat den Token akzeptiert. Er ist gültig zwischen {valid_from} und {valid_until}.\n\nKopiere und bewahre diesen Token auf, um den Lautsprecher später ohne Anmeldung erneut einzurichten:\n\n```\n{token_json}\n```"
       }
+    },
+    "create_entry": {
+      "static_token": "Der Lautsprecher wurde mit einem statischen Token eingerichtet. Der Token ist gültig zwischen {valid_from} und {valid_until}.\nStelle sicher, dein NTP Server setzt immer eine Zeit mindestens 4 Stunden vor Ablaufzeit des Tokens."
     }
   },
   "options": {

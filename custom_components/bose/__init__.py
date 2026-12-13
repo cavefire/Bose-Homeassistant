@@ -27,6 +27,7 @@ from .const import (
     _LOGGER,
     ACCOUNT_REQUIRED_STATUSES,
     CONF_LOCAL_CONTROL,
+    CONF_STATIC_TOKEN,
     DOMAIN,
     REQUEST_TIMEOUT,
     TOKEN_REFRESH_DELAY,
@@ -76,11 +77,15 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         "config": config_entry.data  # Store configuration data
     }
 
-    auth = (
-        BoseAuth(use_empty_token=True)
-        if config_entry.data.get(CONF_LOCAL_CONTROL)
-        else await async_setup_auth(hass, config_entry)
-    )
+    if config_entry.data.get(CONF_LOCAL_CONTROL):
+        auth = BoseAuth(use_empty_token=True)
+    elif config_entry.data.get(CONF_STATIC_TOKEN):
+        auth = BoseAuth()
+        auth.set_access_token(
+            config_entry.data["access_token"], "", config_entry.data["bose_person_id"]
+        )
+    else:
+        auth = await async_setup_auth(hass, config_entry)
 
     speaker = await connect_to_bose(hass, config_entry, auth)
 
@@ -128,7 +133,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
             f"The Bose speaker at {config_entry.data['ip']} did not answer during setup: {err}"
         ) from err
 
-    if not auth.uses_empty_token:
+    if not auth.uses_empty_token and not config_entry.data.get(CONF_STATIC_TOKEN):
         # Owned by the entry, so an unload, reload or failed setup cancels it (#125).
         config_entry.async_create_background_task(
             hass, refresh_token_thread(hass, config_entry, auth), "Refresh token"
@@ -665,6 +670,15 @@ async def connect_to_bose(
                 await speaker.disconnect()
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Could not close the failed connection to %s", data["ip"])
+        if (
+            data.get(CONF_STATIC_TOKEN)
+            and isinstance(e, BoseRequestException)
+            and e.http_status in ACCOUNT_REQUIRED_STATUSES
+        ):
+            _LOGGER.error(
+                "The Bose speaker at %s rejected the static token. Check that its clock is within the token's validity",
+                data["ip"],
+            )
         if (
             auth.uses_empty_token
             and isinstance(e, BoseRequestException)

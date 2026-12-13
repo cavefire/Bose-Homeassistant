@@ -2,9 +2,13 @@
 
 import asyncio
 from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import datetime
+import json
 import time
 from typing import TYPE_CHECKING, Any
 
+import jwt
 from pybose.BoseAuth import BoseAuth
 from pybose.BoseDiscovery import BoseDiscovery
 from pybose.BoseSpeaker import BoseRequestException, BoseSpeaker
@@ -19,12 +23,14 @@ from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers import selector, translation as translation_helper
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+from homeassistant.util import dt as dt_util
 
 from .const import (
     _LOGGER,
     ACCOUNT_REQUIRED_STATUSES,
     CONF_CHROMECAST_AUTO_ENABLE,
     CONF_LOCAL_CONTROL,
+    CONF_STATIC_TOKEN,
     DOMAIN,
     REQUEST_TIMEOUT,
     SIGNAL_OPTIONS_UPDATED,
@@ -96,6 +102,67 @@ async def Discover_Bose_Devices(hass: HomeAssistant):
     return await hass.async_add_executor_job(_run_discovery)
 
 
+class InvalidStaticTokenError(Exception):
+    """The text is not token JSON with a usable access token."""
+
+
+@dataclass(frozen=True)
+class StaticToken:
+    """An access token that is used as it is, without ever refreshing it."""
+
+    access_token: str
+    bose_person_id: str
+    valid_from: datetime | None
+    valid_until: datetime
+
+
+def parse_static_token(text: str) -> StaticToken:
+    """Parse the token JSON that pybose's examples/auth.py prints.
+
+    Raise InvalidStaticTokenError if it is not such JSON or its access token is no
+    JWT with an expiry.
+    """
+    try:
+        data = json.loads(text)
+    except ValueError as err:
+        raise InvalidStaticTokenError("The token is no JSON") from err
+    if not isinstance(data, dict) or not isinstance(data.get("access_token"), str):
+        raise InvalidStaticTokenError("No access_token in the token JSON")
+    return static_token_from_jwt(
+        data["access_token"],
+        data.get("bose_person_id") or data.get("bosePersonID") or "",
+    )
+
+
+def static_token_from_jwt(access_token: str, bose_person_id: str) -> StaticToken:
+    """Read the validity of an access token.
+
+    Raise InvalidStaticTokenError if it is no JWT with an expiry.
+    """
+    try:
+        claims = jwt.decode(access_token, options={"verify_signature": False})
+    except jwt.PyJWTError as err:
+        raise InvalidStaticTokenError("The access token is no JWT") from err
+    if not isinstance(claims.get("exp"), int | float):
+        raise InvalidStaticTokenError("The access token has no expiry")
+    start = claims.get("nbf", claims.get("iat"))
+    return StaticToken(
+        access_token=access_token,
+        bose_person_id=bose_person_id,
+        valid_from=dt_util.utc_from_timestamp(start)
+        if isinstance(start, int | float)
+        else None,
+        valid_until=dt_util.utc_from_timestamp(claims["exp"]),
+    )
+
+
+def _format_time(value: datetime | None) -> str:
+    """Return the time in Home Assistant's time zone, or "-" if unknown."""
+    if value is None:
+        return "-"
+    return dt_util.as_local(value).strftime("%Y-%m-%d %H:%M:%S %Z")
+
+
 def _markdown_list(items: Iterable[str], empty: str) -> str:
     """Return the items as a Markdown list, or the empty text without items."""
     return "\n".join(f"- {item}" for item in items) or empty
@@ -116,6 +183,7 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._discovered_device = None
         self._local_identity: tuple[str, dict] | None = None
         self._account_ip: str | None = None
+        self._obtained_token: tuple[StaticToken, str, dict] | None = None
         self._reauth_entry = None
         # Why the last login failed, shown in the form (issues #126, #131).
         self._login_failure_reason: str | None = None
@@ -140,7 +208,7 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             identity = self._probed[ip]
             if identity is None:
                 self._account_ip = ip
-                return await self.async_step_account()
+                return await self.async_step_auth_method()
             return await self._async_create_local_entry(ip, *identity)
 
         texts = await self._async_selector_texts()
@@ -275,8 +343,178 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if identity is None:
             self._account_ip = ip
-            return await self.async_step_account()
+            return await self.async_step_auth_method()
         return await self._async_create_local_entry(ip, *identity)
+
+    async def async_step_auth_method(self, user_input=None) -> ConfigFlowResult:
+        """Let the user choose between the Bose account and a static token."""
+        account_step = "zeroconf_confirm" if self._discovered_device else "account"
+        return self.async_show_menu(
+            step_id="auth_method",
+            menu_options=[account_step, "static_token_method"],
+            description_placeholders={"ip": self._account_ip or ""},
+        )
+
+    async def async_step_static_token_method(self, user_input=None) -> ConfigFlowResult:
+        """Let the user paste a token or sign in once to obtain one."""
+        return self.async_show_menu(
+            step_id="static_token_method",
+            menu_options=["static_token", "static_token_login"],
+        )
+
+    async def async_step_static_token(self, user_input=None) -> ConfigFlowResult:
+        """Set up a speaker with a pasted token that is never refreshed."""
+        if TYPE_CHECKING:
+            assert self._account_ip is not None
+
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                token = parse_static_token(user_input[CONF_STATIC_TOKEN])
+            except InvalidStaticTokenError as err:
+                _LOGGER.debug("Invalid static token: %s", err)
+                errors["base"] = "invalid_token"
+            else:
+                if identity := await self._async_check_static_token(token, errors):
+                    return await self._async_create_static_token_entry(token, *identity)
+
+        return self.async_show_form(
+            step_id="static_token",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_STATIC_TOKEN): selector.TextSelector(
+                        selector.TextSelectorConfig(multiline=True)
+                    ),
+                }
+            ),
+            errors=errors,
+            description_placeholders={"ip": self._account_ip},
+        )
+
+    async def async_step_static_token_login(self, user_input=None) -> ConfigFlowResult:
+        """Sign in once and keep only the access token, which is never refreshed."""
+        if TYPE_CHECKING:
+            assert self._account_ip is not None
+
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            tokens = await self.hass.async_add_executor_job(
+                self._login, user_input["mail"], user_input["password"]
+            )
+            if not tokens:
+                errors["base"] = self._login_error()
+            else:
+                try:
+                    token = static_token_from_jwt(
+                        tokens["access_token"], tokens["bose_person_id"]
+                    )
+                except InvalidStaticTokenError:
+                    _LOGGER.exception("The Bose cloud returned an unusable token")
+                    errors["base"] = "auth_failed"
+                else:
+                    if identity := await self._async_check_static_token(token, errors):
+                        self._obtained_token = (token, *identity)
+                        return await self.async_step_static_token_obtained()
+
+        return self.async_show_form(
+            step_id="static_token_login",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("mail"): str,
+                    vol.Required("password"): str,
+                }
+            ),
+            errors=errors,
+            description_placeholders={
+                "ip": self._account_ip,
+                "reason": self._login_failure_reason or "",
+            },
+        )
+
+    async def async_step_static_token_obtained(
+        self, user_input=None
+    ) -> ConfigFlowResult:
+        """Show the obtained token so it can be kept, before setting up the speaker."""
+        if TYPE_CHECKING:
+            assert self._obtained_token is not None
+
+        token, guid, system_info = self._obtained_token
+        if user_input is not None:
+            return await self._async_create_static_token_entry(token, guid, system_info)
+
+        return self.async_show_form(
+            step_id="static_token_obtained",
+            description_placeholders={
+                # The JSON the static token step accepts.
+                "token_json": json.dumps(
+                    {
+                        "access_token": token.access_token,
+                        "bose_person_id": token.bose_person_id,
+                    }
+                ),
+                "valid_from": _format_time(token.valid_from),
+                "valid_until": _format_time(token.valid_until),
+            },
+        )
+
+    async def _async_check_static_token(
+        self, token: StaticToken, errors: dict[str, str]
+    ) -> tuple[str, dict] | None:
+        """Return the identity of the speaker if it accepts the token, else fill in errors."""
+        if TYPE_CHECKING:
+            assert self._account_ip is not None
+
+        auth = BoseAuth()
+        auth.set_access_token(token.access_token, "", token.bose_person_id)
+        try:
+            return await async_fetch_speaker_info(auth, self._account_ip)
+        except Exception as err:  # noqa: BLE001
+            if (
+                isinstance(err, BoseRequestException)
+                and err.http_status in ACCOUNT_REQUIRED_STATUSES
+            ):
+                _LOGGER.debug("The speaker rejected the static token: %s", err)
+                errors["base"] = "token_rejected"
+            else:
+                _LOGGER.exception(
+                    "Failed to connect to the speaker at %s", self._account_ip
+                )
+                errors["base"] = "cannot_connect"
+            return None
+
+    async def _async_create_static_token_entry(
+        self, token: StaticToken, guid: str, system_info: dict
+    ) -> ConfigFlowResult:
+        """Create the entry of a speaker that is controlled with a static token."""
+        if TYPE_CHECKING:
+            assert self._account_ip is not None
+
+        if not system_info:
+            return self.async_abort(reason="info_failed")
+
+        await self.async_set_unique_id(guid)
+        self._abort_if_unique_id_configured()
+        if self._entry_for_guid(guid) is not None:
+            return self.async_abort(reason="already_configured")
+
+        return self.async_create_entry(
+            title=f"{system_info['name']}",
+            data={
+                CONF_STATIC_TOKEN: True,
+                "ip": self._account_ip,
+                "guid": guid,
+                "serial": system_info["serialNumber"],
+                "name": system_info["name"],
+                "access_token": token.access_token,
+                "bose_person_id": token.bose_person_id,
+            },
+            options={CONF_CHROMECAST_AUTO_ENABLE: True},
+            description="static_token",
+            description_placeholders={
+                "valid_from": _format_time(token.valid_from),
+                "valid_until": _format_time(token.valid_until),
+            },
+        )
 
     async def _async_create_local_entry(
         self, ip: str, guid: str, system_info: dict
@@ -480,7 +718,8 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if self._local_identity is not None:
             return await self.async_step_zeroconf_confirm_local()
 
-        return await self.async_step_zeroconf_confirm()
+        self._account_ip = discovery_info.host
+        return await self.async_step_auth_method()
 
     async def async_step_zeroconf_confirm_local(
         self, user_input=None

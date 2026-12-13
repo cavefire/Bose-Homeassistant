@@ -196,6 +196,17 @@ async def test_rejected_empty_token_asks_for_the_account(
     assert FailingConnectSpeaker.instances[0].disconnected
 
 
+async def test_rejected_static_token_is_retried(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A rejected static token is retried, since no account could replace it."""
+    monkeypatch.setattr(bose, "BoseSpeaker", RejectingSpeaker)
+    entry = SimpleNamespace(data={"ip": "1.2.3.4", "static_token": True})
+
+    assert await bose.connect_to_bose(None, entry, BoseAuth()) is None
+    assert "rejected the static token" in caplog.text
+
+
 async def test_rejected_cloud_token_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
     """A rejected cloud token is left to the token refresh, as before."""
     monkeypatch.setattr(bose, "BoseSpeaker", RejectingSpeaker)
