@@ -262,6 +262,9 @@
     },
     "media_playback_failed": {
       "message": "Error al reproducir el medio {media_id}: {error}"
+    },
+    "function_not_supported": {
+      "message": "Este altavoz no lo admite: {error}"
     }
   },
   "services": {
@@ -316,6 +319,32 @@
     "set_bluetooth_pairable": {
       "description": "Poner el altavoz en modo de emparejamiento Bluetooth para que un nuevo dispositivo pueda emparejarse.",
       "name": "Activar emparejamiento Bluetooth"
+    },
+    "play_lightbar_animation": {
+      "name": "Reproducir animación de la barra de luz",
+      "description": "Reproduce una animación en la barra de luz. Las animaciones se obtienen con Obtener animaciones de la barra de luz.",
+      "fields": {
+        "animation": {
+          "name": "Animación",
+          "description": "La animación que se reproduce, p. ej. COUNTDOWN o AP_SETUP_HOLD."
+        },
+        "transition": {
+          "name": "Transición",
+          "description": "Cómo empieza la animación: SMOOTH o IMMEDIATE."
+        },
+        "repeat": {
+          "name": "Repetir",
+          "description": "Sigue reproduciendo la animación hasta que empiece otra o se detenga."
+        }
+      }
+    },
+    "stop_lightbar_animation": {
+      "name": "Detener animación de la barra de luz",
+      "description": "Detiene la animación de la barra de luz."
+    },
+    "get_lightbar_animations": {
+      "name": "Obtener animaciones de la barra de luz",
+      "description": "Lista las animaciones y transiciones de la barra de luz y la que se está reproduciendo."
     }
   },
   "selector": {

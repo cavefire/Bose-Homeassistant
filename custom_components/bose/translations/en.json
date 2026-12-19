@@ -336,6 +336,9 @@
         },
         "speaker_not_found": {
             "message": "No speaker found for device ID: {device_id}"
+        },
+        "function_not_supported": {
+            "message": "This speaker does not support that: {error}"
         }
     },
     "services": {
@@ -390,6 +393,32 @@
         "set_bluetooth_pairable": {
             "description": "Put the speaker into Bluetooth pairing mode, so a new device can pair with it.",
             "name": "Enable Bluetooth Pairing"
+        },
+        "play_lightbar_animation": {
+            "name": "Play light bar animation",
+            "description": "Play an animation on the light bar. Get the animations with Get light bar animations.",
+            "fields": {
+                "animation": {
+                    "name": "Animation",
+                    "description": "The animation to play, e.g. COUNTDOWN or AP_SETUP_HOLD."
+                },
+                "transition": {
+                    "name": "Transition",
+                    "description": "How the animation starts: SMOOTH or IMMEDIATE."
+                },
+                "repeat": {
+                    "name": "Repeat",
+                    "description": "Keep playing the animation until another one plays or it is stopped."
+                }
+            }
+        },
+        "stop_lightbar_animation": {
+            "name": "Stop light bar animation",
+            "description": "Stop the animation playing on the light bar."
+        },
+        "get_lightbar_animations": {
+            "name": "Get light bar animations",
+            "description": "List the animations and transitions the light bar supports, and the one playing."
         }
     },
     "selector": {

@@ -302,6 +302,9 @@
     },
     "media_playback_failed": {
       "message": "Wiedergabe des Mediums {media_id} fehlgeschlagen: {error}"
+    },
+    "function_not_supported": {
+      "message": "Dieser Lautsprecher unterstützt das nicht: {error}"
     }
   },
   "services": {
@@ -356,6 +359,32 @@
     "set_bluetooth_pairable": {
       "description": "Versetze den Lautsprecher in den Bluetooth‑Kopplungsmodus, damit sich ein neues Gerät koppeln kann.",
       "name": "Bluetooth‑Kopplung aktivieren"
+    },
+    "play_lightbar_animation": {
+      "name": "Lichtleisten-Animation abspielen",
+      "description": "Spielt eine Animation auf der Lichtleiste ab. Die Animationen liefert „Lichtleisten-Animationen abrufen“.",
+      "fields": {
+        "animation": {
+          "name": "Animation",
+          "description": "Die abzuspielende Animation, z. B. COUNTDOWN oder AP_SETUP_HOLD."
+        },
+        "transition": {
+          "name": "Übergang",
+          "description": "Wie die Animation beginnt: SMOOTH oder IMMEDIATE."
+        },
+        "repeat": {
+          "name": "Wiederholen",
+          "description": "Spielt die Animation weiter, bis eine andere startet oder sie gestoppt wird."
+        }
+      }
+    },
+    "stop_lightbar_animation": {
+      "name": "Lichtleisten-Animation stoppen",
+      "description": "Stoppt die Animation auf der Lichtleiste."
+    },
+    "get_lightbar_animations": {
+      "name": "Lichtleisten-Animationen abrufen",
+      "description": "Listet die Animationen und Übergänge der Lichtleiste sowie die laufende Animation."
     }
   },
   "selector": {

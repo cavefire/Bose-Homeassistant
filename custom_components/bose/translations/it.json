@@ -262,6 +262,9 @@
     },
     "media_playback_failed": {
       "message": "Riproduzione del media {media_id} non riuscita: {error}"
+    },
+    "function_not_supported": {
+      "message": "Questo speaker non lo supporta: {error}"
     }
   },
   "services": {
@@ -316,6 +319,32 @@
     "set_bluetooth_pairable": {
       "description": "Metti lo speaker in modalità di associazione Bluetooth, così un nuovo dispositivo può associarsi.",
       "name": "Attiva associazione Bluetooth"
+    },
+    "play_lightbar_animation": {
+      "name": "Riproduci animazione della barra luminosa",
+      "description": "Riproduce un'animazione sulla barra luminosa. Le animazioni si ottengono con Ottieni animazioni della barra luminosa.",
+      "fields": {
+        "animation": {
+          "name": "Animazione",
+          "description": "L'animazione da riprodurre, ad es. COUNTDOWN o AP_SETUP_HOLD."
+        },
+        "transition": {
+          "name": "Transizione",
+          "description": "Come inizia l'animazione: SMOOTH o IMMEDIATE."
+        },
+        "repeat": {
+          "name": "Ripeti",
+          "description": "Continua a riprodurre l'animazione finché non ne parte un'altra o viene fermata."
+        }
+      }
+    },
+    "stop_lightbar_animation": {
+      "name": "Ferma animazione della barra luminosa",
+      "description": "Ferma l'animazione sulla barra luminosa."
+    },
+    "get_lightbar_animations": {
+      "name": "Ottieni animazioni della barra luminosa",
+      "description": "Elenca le animazioni e le transizioni della barra luminosa e quella in riproduzione."
     }
   },
   "selector": {

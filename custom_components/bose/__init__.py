@@ -36,6 +36,7 @@ from .const import (
 )
 from .coordinator import BoseCoordinator
 from .notice import async_show_notice
+from .services import register_speaker_services
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -606,6 +607,7 @@ def setup(hass: HomeAssistant, config: ConfigEntry) -> bool:
         handle_custom_request,
         supports_response=SupportsResponse.ONLY,
     )
+    register_speaker_services(hass, speaker_for_call)
     return True
 
 
