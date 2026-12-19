@@ -91,7 +91,7 @@
       },
       "analytics": {
         "title": "Hilf mit, die Bose-Integration zu verbessern",
-        "description": "Darf **{name}** Nutzungsstatistiken senden?\n\nDie Statistiken zeigen, welche Bose-Geräte, Firmware-Versionen und Funktionen genutzt werden. Sie helfen, neue Geräte zu unterstützen, Probleme nach Firmware-Updates zu finden und zu entscheiden, welche Funktionen als Nächstes kommen.\n\nWenn sich der Lautsprecher verbindet (höchstens einmal pro Start von Home Assistant), sendet die Integration nur: Produktname und -typ, Regionscode, Softwareversion, die unterstützten API-Endpunkte und einen nicht umkehrbaren Hash der Lautsprecher-ID. Keine Namen, Seriennummern, IP-/MAC-Adressen, Kontodaten und nichts darüber, was du abspielst.\n\nDu kannst das jederzeit unter Konfigurieren → Analysen ändern.\n\n[Datenschutzerklärung](https://github.com/cavefire/Bose-Homeassistant/blob/main/PRIVACY.md) · [Impressum](https://cavefire.net/imprint)",
+        "description": "Darf **{name}** Nutzungsstatistiken senden?\n\nDie Statistiken zeigen, welche Bose-Geräte, Firmware-Versionen und Funktionen genutzt werden. Sie helfen, neue Geräte zu unterstützen, Probleme nach Firmware-Updates zu finden und zu entscheiden, welche Funktionen als Nächstes kommen.\n\nWenn sich der Lautsprecher verbindet (höchstens einmal pro Start von Home Assistant), sendet die Integration nur: Produktname und -typ, Regionscode, Softwareversion, die unterstützten API-Endpunkte und einen nicht umkehrbaren Hash der Lautsprecher-ID. Keine Namen, Seriennummern, IP-/MAC-Adressen, Kontodaten und nichts darüber, was du abspielst.\n\nDu kannst das jederzeit unter Konfigurieren → Analysen ändern.\n\n[Datenschutzerklärung]({privacy_url}) · [Impressum]({imprint_url})",
         "menu_options": {
           "analytics_agree": "Zustimmen",
           "analytics_disagree": "Ablehnen"
@@ -141,7 +141,7 @@
       },
       "analytics": {
         "title": "Nutzungsstatistik",
-        "description": "Nutzungsstatistiken helfen, neue Geräte zu unterstützen, Probleme nach Firmware-Updates zu finden und zu entscheiden, welche Funktionen als Nächstes kommen. Wenn sich dieser Lautsprecher verbindet (höchstens einmal pro Start von Home Assistant), sendet die Integration nur Produktname, Produkttyp, Regionscode, Softwareversion, die unterstützten API-Endpunkte und einen nicht umkehrbaren Hash der Lautsprecher-ID. Namen, Seriennummern, IP-/MAC-Adressen oder Kontodaten werden nicht übertragen.\n\n[Datenschutzerklärung](https://github.com/cavefire/Bose-Homeassistant/blob/main/PRIVACY.md) · [Impressum](https://cavefire.net/imprint)",
+        "description": "Nutzungsstatistiken helfen, neue Geräte zu unterstützen, Probleme nach Firmware-Updates zu finden und zu entscheiden, welche Funktionen als Nächstes kommen. Wenn sich dieser Lautsprecher verbindet (höchstens einmal pro Start von Home Assistant), sendet die Integration nur Produktname, Produkttyp, Regionscode, Softwareversion, die unterstützten API-Endpunkte und einen nicht umkehrbaren Hash der Lautsprecher-ID. Namen, Seriennummern, IP-/MAC-Adressen oder Kontodaten werden nicht übertragen.\n\n[Datenschutzerklärung]({privacy_url}) · [Impressum]({imprint_url})",
         "data": {
           "analytics_enabled": "Nutzungsstatistik senden"
         }

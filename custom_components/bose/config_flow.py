@@ -109,6 +109,11 @@ class InvalidStaticTokenError(Exception):
 
 
 STATIC_TOKEN_HELP_URL = "https://github.com/cavefire/pybose/wiki/Using-a-static-token-to-stop-the-cloud-need"
+# Links in the analytics consent text. Hassfest refuses URLs inside strings.
+ANALYTICS_PLACEHOLDERS = {
+    "privacy_url": "https://github.com/cavefire/Bose-Homeassistant/blob/main/PRIVACY.md",
+    "imprint_url": "https://cavefire.net/imprint",
+}
 
 
 @dataclass(frozen=True)
@@ -560,7 +565,10 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_menu(
             step_id="analytics",
             menu_options=["analytics_agree", "analytics_disagree"],
-            description_placeholders={"name": self._pending_entry["title"]},
+            description_placeholders={
+                "name": self._pending_entry["title"],
+                **ANALYTICS_PLACEHOLDERS,
+            },
         )
 
     async def async_step_analytics_agree(self, user_input=None) -> ConfigFlowResult:
@@ -1172,6 +1180,7 @@ class BoseOptionsFlowHandler(OptionsFlow):
         return self.async_show_form(
             step_id="analytics",
             data_schema=data_schema,
+            description_placeholders=ANALYTICS_PLACEHOLDERS,
             last_step=False,
         )
 

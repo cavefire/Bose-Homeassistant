@@ -416,7 +416,10 @@ async def test_setup_asks_for_analytics_consent(
 
     assert (result["type"], result["step_id"]) == ("menu", "analytics")
     assert result["menu_options"] == ["analytics_agree", "analytics_disagree"]
-    assert result["description_placeholders"] == {"name": "Kitchen"}
+    assert result["description_placeholders"] == {
+        "name": "Kitchen",
+        **config_flow.ANALYTICS_PLACEHOLDERS,
+    }
 
     result = await getattr(flow, step)()
 

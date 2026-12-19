@@ -54,7 +54,7 @@
       },
       "analytics": {
         "title": "Aiuta a migliorare l'integrazione Bose",
-        "description": "Consentire a **{name}** di inviare statistiche di utilizzo?\n\nLe statistiche mostrano quali dispositivi Bose, versioni firmware e funzioni vengono usati. Aiutano a supportare nuovi dispositivi, trovare problemi dopo gli aggiornamenti firmware e decidere quali funzioni sviluppare in seguito.\n\nQuando l'altoparlante si connette (al massimo una volta per ogni avvio di Home Assistant), l'integrazione invia solo: nome e tipo del prodotto, codice regione, versione software, gli endpoint API supportati e un hash irreversibile dell'ID dell'altoparlante. Nessun nome, numero di serie, indirizzo IP/MAC, dato dell'account né informazioni su ciò che ascolti.\n\nPuoi modificarlo in qualsiasi momento in Configura → Analisi.\n\n[Informativa sulla privacy](https://github.com/cavefire/Bose-Homeassistant/blob/main/PRIVACY.md) · [Note legali](https://cavefire.net/imprint)",
+        "description": "Consentire a **{name}** di inviare statistiche di utilizzo?\n\nLe statistiche mostrano quali dispositivi Bose, versioni firmware e funzioni vengono usati. Aiutano a supportare nuovi dispositivi, trovare problemi dopo gli aggiornamenti firmware e decidere quali funzioni sviluppare in seguito.\n\nQuando l'altoparlante si connette (al massimo una volta per ogni avvio di Home Assistant), l'integrazione invia solo: nome e tipo del prodotto, codice regione, versione software, gli endpoint API supportati e un hash irreversibile dell'ID dell'altoparlante. Nessun nome, numero di serie, indirizzo IP/MAC, dato dell'account né informazioni su ciò che ascolti.\n\nPuoi modificarlo in qualsiasi momento in Configura → Analisi.\n\n[Informativa sulla privacy]({privacy_url}) · [Note legali]({imprint_url})",
         "menu_options": {
           "analytics_agree": "Accetta",
           "analytics_disagree": "Rifiuta"
@@ -101,7 +101,7 @@
       },
       "analytics": {
         "title": "Statistiche di utilizzo",
-        "description": "Le statistiche di utilizzo aiutano a supportare nuovi dispositivi, trovare problemi dopo gli aggiornamenti firmware e decidere quali funzioni sviluppare in seguito. Quando questo altoparlante si connette (al massimo una volta per ogni avvio di Home Assistant), l'integrazione invia solo nome del prodotto, tipo di prodotto, codice regione, versione software, endpoint API supportati e un hash irreversibile dell'ID dell'altoparlante. Non vengono trasmessi nomi, numeri di serie, indirizzi IP/MAC né dati dell'account.\n\n[Informativa sulla privacy](https://github.com/cavefire/Bose-Homeassistant/blob/main/PRIVACY.md) · [Note legali](https://cavefire.net/imprint)",
+        "description": "Le statistiche di utilizzo aiutano a supportare nuovi dispositivi, trovare problemi dopo gli aggiornamenti firmware e decidere quali funzioni sviluppare in seguito. Quando questo altoparlante si connette (al massimo una volta per ogni avvio di Home Assistant), l'integrazione invia solo nome del prodotto, tipo di prodotto, codice regione, versione software, endpoint API supportati e un hash irreversibile dell'ID dell'altoparlante. Non vengono trasmessi nomi, numeri di serie, indirizzi IP/MAC né dati dell'account.\n\n[Informativa sulla privacy]({privacy_url}) · [Note legali]({imprint_url})",
         "data": {
           "analytics_enabled": "Invia statistiche di utilizzo"
         }
