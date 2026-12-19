@@ -121,6 +121,7 @@ async def _async_send(hass: HomeAssistant, event: str, speaker: dict[str, Any]) 
         "type": "track",
         "payload": {
             "name": event,
+            "profileId": speaker.get("speaker_id"),
             "properties": {"integration_version": version, **speaker},
         },
     }
