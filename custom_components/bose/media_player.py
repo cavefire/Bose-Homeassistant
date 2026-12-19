@@ -736,6 +736,26 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
         self._attr_volume_level = volume
         self.async_write_ha_state()
 
+    def _apply_volume_step(self, result: AudioVolume) -> None:
+        """Show the volume a step reports; the notification follows anyway."""
+        if isinstance(result, dict) and result.get("value") is not None:
+            self._parse_audio_volume(result)
+            self.async_write_ha_state()
+
+    async def async_volume_up(self) -> None:
+        """Raise the volume by the speaker's own step."""
+        if not self.speaker.has_capability("/audio/volume/increment"):
+            await super().async_volume_up()
+            return
+        self._apply_volume_step(await self.speaker.volume_up())
+
+    async def async_volume_down(self) -> None:
+        """Lower the volume by the speaker's own step."""
+        if not self.speaker.has_capability("/audio/volume/decrement"):
+            await super().async_volume_down()
+            return
+        self._apply_volume_step(await self.speaker.volume_down())
+
     async def async_mute_volume(self, mute: bool) -> None:
         """Send mute command."""
         await self.speaker.set_audio_volume_muted(mute)
