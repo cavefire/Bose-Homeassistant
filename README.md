@@ -64,6 +64,13 @@ This is the list of features implemented in the integration. Non-marked features
 - [x] Dialog settings (AI Dialog Mode, Dialog Mode, Normal - based on the speaker)
 - [x] Dual Mono settings
 - [x] Send arbitrary request via service
+- [x] Software updates (see and install new firmware)
+- [x] Light bar animations (via services)
+- [x] TV control through the soundbar (power, channel, HDMI input, apps)
+- [x] Test tones for the bass module and surround speakers
+- [x] ADAPTiQ room calibration
+- [x] Favorite and rate the current track
+- [x] Wall or table mount, upmixer and HDMI settings (based on the speaker)
 
 ### Group speakers
 You can group multiple Bose speakers together, like in the Bose App. This is done by using the service `media_player.join`.
@@ -98,6 +105,14 @@ Under **Settings** → **Devices & services** → **Bose** → **Configure** you
 
 - `bose.send_custom_request` - Send a custom request to the speaker. This can be used to control features that are not yet implemented in the integration and for debugging purposes.
 - `bose.remove_bluetooth_device` - Remove a paired Bluetooth device from the speaker by its MAC address.
+- `bose.play_lightbar_animation` / `bose.stop_lightbar_animation` - Play an animation on the light bar, or stop it. `bose.get_lightbar_animations` lists the animations your speaker has.
+- `bose.set_tv_power`, `bose.set_tv_input`, `bose.set_tv_channel`, `bose.change_tv_channel`, `bose.launch_tv_app` - Control the TV or set-top box connected to the soundbar.
+- `bose.set_favorite` / `bose.set_rating` - Favorite or rate the track that is playing.
+- `bose.play_test_tones` - Play test tones on the bass module and/or the surround speakers.
+- `bose.adaptiq` - Start, step through or cancel ADAPTiQ room calibration (needs the ADAPTiQ headset).
+- `bose.get_group_status` - Show the speaker's groups and its role in them.
+- `bose.get_connected_devices`, `bose.set_up_connected_device`, `bose.configure_connected_device`, `bose.set_cable_info`, `bose.remove_connected_device` - Manage the devices the soundbar controls.
+- `bose.remote_setup`, `bose.list_remote_brands`, `bose.remote_direct_entry` - Set up the Bose remote for a device, step by step.
 
 ### Supported Devices
 
