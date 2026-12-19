@@ -12,6 +12,7 @@ from bose.config_flow import (
     parse_static_token,
 )
 from bose.const import (
+    CONF_ANALYTICS,
     CONF_CHROMECAST_AUTO_ENABLE,
     CONF_LOCAL_CONTROL,
     CONF_STATIC_TOKEN,
@@ -392,8 +393,39 @@ async def test_user_picks_a_speaker_without_account(
 
     result = await flow.async_step_user({"device": "1.2.3.4"})
 
+    assert (result["type"], result["step_id"]) == ("menu", "analytics")
+
+    result = await flow.async_step_analytics_disagree()
+
     assert result["type"] == "create_entry"
     assert result["data"] == LOCAL_ENTRY_DATA
+
+
+@pytest.mark.parametrize(
+    ("step", "enabled"),
+    [("async_step_analytics_agree", True), ("async_step_analytics_disagree", False)],
+)
+async def test_setup_asks_for_analytics_consent(
+    monkeypatch: pytest.MonkeyPatch, step: str, enabled: bool
+) -> None:
+    """The last setup step asks for analytics consent and stores the answer."""
+    flow = _flow(monkeypatch)
+    await flow.async_step_user()
+
+    result = await flow.async_step_user({"device": "1.2.3.4"})
+
+    assert (result["type"], result["step_id"]) == ("menu", "analytics")
+    assert result["menu_options"] == ["analytics_agree", "analytics_disagree"]
+    assert result["description_placeholders"] == {"name": "Kitchen"}
+
+    result = await getattr(flow, step)()
+
+    assert result["type"] == "create_entry"
+    assert result["data"] == LOCAL_ENTRY_DATA
+    assert result["options"] == {
+        CONF_CHROMECAST_AUTO_ENABLE: True,
+        CONF_ANALYTICS: enabled,
+    }
 
 
 async def test_user_picks_a_speaker_needing_an_account(
@@ -426,6 +458,10 @@ async def test_manual_address_creates_a_local_entry(
     assert (result["type"], result["step_id"]) == ("form", "manual_ip")
 
     result = await flow.async_step_manual_ip({"manual_ip": "1.2.3.4"})
+
+    assert (result["type"], result["step_id"]) == ("menu", "analytics")
+
+    result = await flow.async_step_analytics_disagree()
 
     assert result["type"] == "create_entry"
     assert result["data"] == LOCAL_ENTRY_DATA
@@ -472,6 +508,10 @@ async def test_zeroconf_offers_a_local_setup(monkeypatch: pytest.MonkeyPatch) ->
     assert (result["type"], result["step_id"]) == ("form", "zeroconf_confirm_local")
 
     result = await flow.async_step_zeroconf_confirm_local({})
+
+    assert (result["type"], result["step_id"]) == ("menu", "analytics")
+
+    result = await flow.async_step_analytics_disagree()
 
     assert result["type"] == "create_entry"
     assert result["data"] == LOCAL_ENTRY_DATA
@@ -539,6 +579,10 @@ async def test_static_token_creates_the_entry(monkeypatch: pytest.MonkeyPatch) -
 
     result = await flow.async_step_static_token({CONF_STATIC_TOKEN: STATIC_TOKEN_JSON})
 
+    assert (result["type"], result["step_id"]) == ("menu", "analytics")
+
+    result = await flow.async_step_analytics_disagree()
+
     assert result["type"] == "create_entry"
     assert result["data"] == {
         CONF_STATIC_TOKEN: True,
@@ -549,7 +593,10 @@ async def test_static_token_creates_the_entry(monkeypatch: pytest.MonkeyPatch) -
         "access_token": STATIC_TOKEN,
         "bose_person_id": "person-1",
     }
-    assert result["options"] == {CONF_CHROMECAST_AUTO_ENABLE: True}
+    assert result["options"] == {
+        CONF_CHROMECAST_AUTO_ENABLE: True,
+        CONF_ANALYTICS: False,
+    }
     assert result["description"] == "static_token"
     assert result["description_placeholders"] == {
         "valid_from": "2023-11-14 22:13:20 UTC",
@@ -683,6 +730,10 @@ async def test_static_token_login_shows_the_token(
     assert (shown.access_token, shown.bose_person_id) == (STATIC_TOKEN, "person-1")
 
     result = await flow.async_step_static_token_obtained({})
+
+    assert (result["type"], result["step_id"]) == ("menu", "analytics")
+
+    result = await flow.async_step_analytics_disagree()
 
     assert result["type"] == "create_entry"
     assert result["data"] == {

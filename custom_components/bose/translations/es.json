@@ -51,6 +51,14 @@
       },
       "zeroconf_confirm_local": {
         "description": "Se ha descubierto un dispositivo Bose ({name}) en {ip}. Se puede controlar sin la nube de Bose, así que no hace falta una cuenta de Bose. ¿Quieres configurarlo?"
+      },
+      "analytics": {
+        "title": "Ayuda a mejorar la integración de Bose",
+        "description": "¿Permitir que **{name}** envíe estadísticas de uso?\n\nLas estadísticas muestran qué dispositivos Bose, versiones de firmware y funciones se utilizan. Ayudan a dar soporte a nuevos dispositivos, encontrar problemas tras actualizaciones de firmware y decidir qué funciones desarrollar a continuación.\n\nCuando el altavoz se conecta (como máximo una vez por cada inicio de Home Assistant), la integración solo envía: nombre y tipo de producto, código de región, versión de software, los endpoints de API compatibles y un hash irreversible del ID del altavoz. Ni nombres, ni números de serie, ni direcciones IP/MAC, ni datos de la cuenta, ni nada sobre lo que reproduces.\n\nPuedes cambiarlo en cualquier momento en Configurar → Analíticas.\n\n[Política de privacidad](https://github.com/cavefire/Bose-Homeassistant/blob/main/PRIVACY.md) · [Aviso legal](https://cavefire.net/imprint)",
+        "menu_options": {
+          "analytics_agree": "Aceptar",
+          "analytics_disagree": "Rechazar"
+        }
       }
     }
   },
@@ -62,7 +70,8 @@
         "menu_options": {
           "source_settings": "Configuración de fuentes",
           "connectivity_settings": "Configuración de conectividad",
-          "complete_setup": "Completar configuración"
+          "complete_setup": "Completar configuración",
+          "analytics": "Analíticas"
         }
       },
       "source_settings": {
@@ -88,6 +97,13 @@
         },
         "data_description": {
           "chromecast_auto_enable": "Cuando está habilitado, la funcionalidad de Chromecast se activará automáticamente al conectarse al dispositivo. ¡Chromecast es necesario para TTS y reproducción de medios a través de la entidad del reproductor multimedia!"
+        }
+      },
+      "analytics": {
+        "title": "Estadísticas de uso",
+        "description": "Las estadísticas de uso ayudan a dar soporte a nuevos dispositivos, encontrar problemas tras actualizaciones de firmware y decidir qué funciones desarrollar a continuación. Cuando este altavoz se conecta (como máximo una vez por cada inicio de Home Assistant), la integración solo envía el nombre del producto, el tipo de producto, el código de región, la versión de software, los endpoints de API compatibles y un hash irreversible del ID del altavoz. No se transmiten nombres, números de serie, direcciones IP/MAC ni datos de la cuenta.\n\n[Política de privacidad](https://github.com/cavefire/Bose-Homeassistant/blob/main/PRIVACY.md) · [Aviso legal](https://cavefire.net/imprint)",
+        "data": {
+          "analytics_enabled": "Enviar estadísticas de uso"
         }
       }
     }

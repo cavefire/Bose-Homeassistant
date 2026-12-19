@@ -92,6 +92,7 @@ Under **Settings** → **Devices & services** → **Bose** → **Configure** you
 
 - **Source settings:** give a source a custom name, and link a media player to it. While that source is active, the Bose media player shows what the linked player is playing, for example the TV app on a streaming box connected to the TV input.
 - **Connectivity settings:** whether Chromecast built-in is enabled on the speaker automatically (on by default). Chromecast is needed for playing media and text-to-speech through the media player.
+- **Analytics:** whether this speaker sends usage statistics, see [Usage statistics](#usage-statistics).
 
 ### Services
 
@@ -138,6 +139,12 @@ These devices only work with the features that are marked as completed above. So
       bose: debug
       pybose: debug
   ```
+
+## Usage statistics
+
+With your consent, the integration sends a few details about each speaker (model, firmware version and supported features) to help support new devices and find problems after firmware updates. When you add a speaker, the setup asks whether it may send them; nothing is sent unless you agree. You can change this later under **Configure** → **Analytics**.
+
+What is sent, and why, is described in the [privacy policy](PRIVACY.md). Contact: [imprint](https://cavefire.net/imprint).
 
 ## Contributing
 This project is a work in progress, and contributions are welcome!

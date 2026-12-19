@@ -28,7 +28,9 @@ from homeassistant.util import dt as dt_util
 from .const import (
     _LOGGER,
     ACCOUNT_REQUIRED_STATUSES,
+    CONF_ANALYTICS,
     CONF_CHROMECAST_AUTO_ENABLE,
+    DEFAULT_ANALYTICS,
     CONF_LOCAL_CONTROL,
     CONF_STATIC_TOKEN,
     DOMAIN,
@@ -190,6 +192,7 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._reauth_entry = None
         # Why the last login failed, shown in the form (issues #126, #131).
         self._login_failure_reason: str | None = None
+        self._pending_entry: dict[str, Any] | None = None
 
     @staticmethod
     @callback
@@ -501,7 +504,7 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if self._entry_for_guid(guid) is not None:
             return self.async_abort(reason="already_configured")
 
-        return self.async_create_entry(
+        return await self._async_ask_analytics(
             title=f"{system_info['name']}",
             data={
                 CONF_STATIC_TOKEN: True,
@@ -532,7 +535,7 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if self._entry_for_guid(guid) is not None:
             return self.async_abort(reason="already_configured")
 
-        return self.async_create_entry(
+        return await self._async_ask_analytics(
             title=f"{system_info['name']}",
             data={
                 CONF_LOCAL_CONTROL: True,
@@ -543,6 +546,40 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             },
             options={CONF_CHROMECAST_AUTO_ENABLE: True},
         )
+
+    async def _async_ask_analytics(self, **entry: Any) -> ConfigFlowResult:
+        """Ask for analytics consent as the last step, then create the entry."""
+        self._pending_entry = entry
+        return await self.async_step_analytics()
+
+    async def async_step_analytics(self, user_input=None) -> ConfigFlowResult:
+        """Ask whether this speaker may send usage statistics (opt-in)."""
+        if TYPE_CHECKING:
+            assert self._pending_entry is not None
+
+        return self.async_show_menu(
+            step_id="analytics",
+            menu_options=["analytics_agree", "analytics_disagree"],
+            description_placeholders={"name": self._pending_entry["title"]},
+        )
+
+    async def async_step_analytics_agree(self, user_input=None) -> ConfigFlowResult:
+        """Create the entry with analytics enabled."""
+        return self._async_create_pending_entry(analytics=True)
+
+    async def async_step_analytics_disagree(
+        self, user_input=None
+    ) -> ConfigFlowResult:
+        """Create the entry with analytics disabled."""
+        return self._async_create_pending_entry(analytics=False)
+
+    def _async_create_pending_entry(self, analytics: bool) -> ConfigFlowResult:
+        """Create the entry waiting for the analytics decision."""
+        if TYPE_CHECKING:
+            assert self._pending_entry is not None
+        entry = self._pending_entry
+        entry["options"] = {**entry.get("options", {}), CONF_ANALYTICS: analytics}
+        return self.async_create_entry(**entry)
 
     async def async_step_account(self, user_input=None) -> ConfigFlowResult:
         """Ask for the Bose account of a speaker that rejected an empty token."""
@@ -671,7 +708,7 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             )
             return self.async_abort(reason="auth_failed")
 
-        return self.async_create_entry(
+        return await self._async_ask_analytics(
             title=f"{system_info['name']}",
             data={
                 "mail": self.mail,
@@ -948,7 +985,7 @@ class BoseOptionsFlowHandler(OptionsFlow):
         """Show main configuration menu."""
         return self.async_show_menu(
             step_id="init",
-            menu_options=["source_settings", "connectivity_settings"],
+            menu_options=["source_settings", "connectivity_settings", "analytics"],
         )
 
     async def async_step_source_settings(
@@ -1105,6 +1142,35 @@ class BoseOptionsFlowHandler(OptionsFlow):
 
         return self.async_show_form(
             step_id="connectivity_settings",
+            data_schema=data_schema,
+            last_step=False,
+        )
+
+    async def async_step_analytics(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Enable or disable usage statistics."""
+        if user_input is not None:
+            current_options = dict(self.config_entry.options)
+            current_options[CONF_ANALYTICS] = user_input.get(
+                CONF_ANALYTICS, DEFAULT_ANALYTICS
+            )
+            self._async_save_options(current_options)
+            return await self.async_step_init()
+
+        data_schema = vol.Schema(
+            {
+                vol.Optional(
+                    CONF_ANALYTICS,
+                    default=self.config_entry.options.get(
+                        CONF_ANALYTICS, DEFAULT_ANALYTICS
+                    ),
+                ): selector.BooleanSelector(),
+            }
+        )
+
+        return self.async_show_form(
+            step_id="analytics",
             data_schema=data_schema,
             last_step=False,
         )

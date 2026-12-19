@@ -23,6 +23,7 @@ from homeassistant.exceptions import (
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 
 from . import config_flow
+from .analytics import async_setup_analytics
 from .const import (
     _LOGGER,
     ACCOUNT_REQUIRED_STATUSES,
@@ -223,6 +224,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
             "button",
         ],
     )
+
+    async_setup_analytics(hass, config_entry)
 
     return True
 

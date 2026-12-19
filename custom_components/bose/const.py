@@ -21,5 +21,12 @@ CONF_CHROMECAST_AUTO_ENABLE = "chromecast_auto_enable"
 # Sent with the config entry id when the options flow saved new options.
 SIGNAL_OPTIONS_UPDATED = f"{DOMAIN}_options_updated_{{}}"
 
+CONF_ANALYTICS = "analytics_enabled"
+DEFAULT_ANALYTICS = False
+OPENPANEL_API_URL = "https://opapi.cavefire.net"
+OPENPANEL_CLIENT_ID = "17138f55-37c9-485d-9b96-857417bc3365"
+OPENPANEL_EVENT_SPEAKER_ADDED = "speaker_added"
+OPENPANEL_EVENT_SPEAKER_CONNECTED = "speaker_connected"
+
 
 _LOGGER = logging.getLogger("bose")

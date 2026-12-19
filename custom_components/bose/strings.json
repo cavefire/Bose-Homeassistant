@@ -88,6 +88,14 @@
       },
       "static_token_obtained": {
         "description": "The speaker accepted the token. It is valid between {valid_from} and {valid_until}.\n\nCopy and keep this token to set up the speaker again later without signing in:\n\n```\n{token_json}\n```"
+      },
+      "analytics": {
+        "title": "Help improve the Bose integration",
+        "description": "Allow **{name}** to send usage statistics?\n\nThe statistics show which Bose devices, firmware versions and features are in use. They help to support new devices, find problems after firmware updates and decide which features to build next.\n\nWhen the speaker connects, at most once per Home Assistant start, the integration sends only: product name and type, region code, software version, the supported API endpoints and a one-way hash of the speaker ID. No names, serial numbers, IP/MAC addresses, account data or anything about what you play.\n\nYou can change this at any time under Configure → Analytics.\n\n[Privacy policy](https://github.com/cavefire/Bose-Homeassistant/blob/main/PRIVACY.md) · [Imprint](https://cavefire.net/imprint)",
+        "menu_options": {
+          "analytics_agree": "Agree",
+          "analytics_disagree": "Disagree"
+        }
       }
     },
     "create_entry": {
@@ -102,7 +110,8 @@
         "menu_options": {
           "source_settings": "Source settings",
           "connectivity_settings": "Connectivity settings",
-          "complete_setup": "Complete setup"
+          "complete_setup": "Complete setup",
+          "analytics": "Analytics"
         }
       },
       "source_settings": {
@@ -128,6 +137,13 @@
         },
         "data_description": {
           "chromecast_auto_enable": "When enabled, Chromecast functionality will be automatically activated when connecting to the device. Chromecast is needed for TTS and media playback via the media player entity!"
+        }
+      },
+      "analytics": {
+        "title": "Usage statistics",
+        "description": "Usage statistics help to support new devices, find problems after firmware updates and decide which features to build next. When this speaker connects (at most once per Home Assistant start), the integration sends only product name, product type, region code, software version, supported API endpoints and a one-way hash of the speaker ID. No names, serial numbers, IP/MAC addresses or account data are transmitted.\n\n[Privacy policy](https://github.com/cavefire/Bose-Homeassistant/blob/main/PRIVACY.md) · [Imprint](https://cavefire.net/imprint)",
+        "data": {
+          "analytics_enabled": "Send usage statistics"
         }
       }
     }
