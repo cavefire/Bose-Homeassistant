@@ -218,6 +218,12 @@
           "sync_to_room": "Mit Fernsehgerät synchronisieren",
           "sync_with_group": "Mit Gruppe synchronisieren"
         }
+      },
+      "mount_orientation": {
+        "name": "Montageausrichtung"
+      },
+      "upmixer": {
+        "name": "Upmixer"
       }
     },
     "sensor": {

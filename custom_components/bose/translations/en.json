@@ -281,6 +281,12 @@
                     "sync_to_room": "Sync with TV",
                     "sync_with_group": "Sync with Group"
                 }
+            },
+            "mount_orientation": {
+                "name": "Mount orientation"
+            },
+            "upmixer": {
+                "name": "Upmixer"
             }
         },
         "sensor": {

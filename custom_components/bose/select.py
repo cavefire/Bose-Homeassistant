@@ -4,7 +4,9 @@ from pybose.BoseResponse import (
     AudioMode,
     CecSettings,
     DualMonoSettings,
+    MountOrientation,
     RebroadcastLatencyMode,
+    UpmixerSelect,
 )
 from pybose.BoseSpeaker import BoseSpeaker
 
@@ -50,7 +52,7 @@ async def async_setup_entry(
     speaker: BoseSpeaker = hass.data[DOMAIN][config_entry.entry_id]["speaker"]
     system_info = hass.data[DOMAIN][config_entry.entry_id]["system_info"]
 
-    entities = []
+    entities: list[BoseBaseSelect] = []
 
     if speaker.has_capability("/audio/mode"):
         entities.append(BoseAudioSelect(speaker, system_info, config_entry, hass))
@@ -65,6 +67,14 @@ async def async_setup_entry(
 
     if speaker.has_capability("/cec"):
         entities.append(BoseCecSettingsSelect(speaker, system_info, config_entry, hass))
+
+    if speaker.has_capability("/audio/mountOrientation"):
+        entities.append(
+            BoseMountOrientationSelect(speaker, system_info, config_entry, hass)
+        )
+
+    if speaker.has_capability("/audio/upmixerSelect"):
+        entities.append(BoseUpmixerSelect(speaker, system_info, config_entry, hass))
 
     async_add_entities(entities, update_before_add=False)
 
@@ -253,3 +263,53 @@ class BoseCecSettingsSelect(BoseBaseSelect):
             hass,
         )
         self._attr_translation_key = "cec_settings"
+
+
+class BoseMountOrientationSelect(BoseBaseSelect):
+    """Whether the soundbar stands on a table or hangs on the wall."""
+
+    _set_method = "set_mount_orientation"
+    _get_method = "get_mount_orientation"
+    _value_key = "orientation"
+    _supported_key = "supportedOrientations"
+    _resource_path = "/audio/mountOrientation"
+    _mode_class = MountOrientation
+
+    def __init__(
+        self, speaker, speaker_info, config_entry, hass: HomeAssistant
+    ) -> None:
+        """Initialize the select entity."""
+        super().__init__(
+            speaker,
+            speaker_info,
+            config_entry,
+            MountOrientation,
+            "Mount Orientation",
+            "mount_orientation_select",
+            hass,
+        )
+
+
+class BoseUpmixerSelect(BoseBaseSelect):
+    """The upmixer that spreads stereo sound over all channels."""
+
+    _set_method = "set_upmixer"
+    _get_method = "get_upmixer"
+    _value_key = "value"
+    _supported_key = "supportedValues"
+    _resource_path = "/audio/upmixerSelect"
+    _mode_class = UpmixerSelect
+
+    def __init__(
+        self, speaker, speaker_info, config_entry, hass: HomeAssistant
+    ) -> None:
+        """Initialize the select entity."""
+        super().__init__(
+            speaker,
+            speaker_info,
+            config_entry,
+            UpmixerSelect,
+            "Upmixer",
+            "upmixer_select",
+            hass,
+        )

@@ -173,6 +173,12 @@
           "sync_to_room": "Sincronizar con TV",
           "sync_with_group": "Sincronizar con grupo"
         }
+      },
+      "mount_orientation": {
+        "name": "Orientación de montaje"
+      },
+      "upmixer": {
+        "name": "Upmixer"
       }
     },
     "media_player": {
