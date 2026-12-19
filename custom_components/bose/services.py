@@ -131,6 +131,14 @@ SERVICES: dict[str, SpeakerService] = {
         lambda speaker, data: speaker.launch_peripheral_app(data["app"]),
         {vol.Required("app"): cv.string},
     ),
+    "set_favorite": SpeakerService(
+        lambda speaker, data: speaker.set_favorite(data["favorite"]),
+        {vol.Required("favorite"): cv.boolean},
+    ),
+    "set_rating": SpeakerService(
+        lambda speaker, data: speaker.set_rating(data["rating"].upper()),
+        {vol.Required("rating"): vol.In(["up", "down", "unrated"])},
+    ),
     "play_test_tones": SpeakerService(
         lambda speaker, data: speaker.play_accessory_tones(
             rears=data["rears"], subs=data["subs"]

@@ -170,6 +170,21 @@ class BoseActionDescription:
 
 TV = "TV"
 
+SOURCE_BUTTONS = (
+    BoseActionDescription(
+        key="last_source",
+        icon="mdi:history",
+        resource="/content/selectLastSource",
+        press=lambda speaker: speaker.select_last_source(),
+    ),
+    BoseActionDescription(
+        key="last_streaming_source",
+        icon="mdi:cast-audio",
+        resource="/content/selectLastStreamingSource",
+        press=lambda speaker: speaker.select_last_streaming_source(),
+    ),
+)
+
 TV_BUTTONS = (
     BoseActionDescription(
         key="tv_power_on",
@@ -233,7 +248,7 @@ async def _action_buttons(
     speaker: BoseSpeaker, accessories: Any
 ) -> list[BoseBaseEntity]:
     """Return the action buttons the speaker supports."""
-    descriptions: list[BoseActionDescription] = []
+    descriptions = list(SOURCE_BUTTONS)
     if await _has_tv(speaker):
         descriptions.extend(TV_BUTTONS)
     if accessories:

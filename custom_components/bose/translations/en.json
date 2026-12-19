@@ -192,6 +192,12 @@
             "bluetooth_pairing": {
                 "name": "Bluetooth Pairing"
             },
+            "last_source": {
+                "name": "Last source"
+            },
+            "last_streaming_source": {
+                "name": "Last streaming source"
+            },
             "tv_power_on": {
                 "name": "TV on"
             },
@@ -495,6 +501,26 @@
                 "app": {
                     "name": "App",
                     "description": "The app, e.g. DEVICE_APP_NETFLIX."
+                }
+            }
+        },
+        "set_favorite": {
+            "name": "Set favorite",
+            "description": "Mark the current track as a favorite, or remove the mark.",
+            "fields": {
+                "favorite": {
+                    "name": "Favorite",
+                    "description": "Whether the track is a favorite."
+                }
+            }
+        },
+        "set_rating": {
+            "name": "Rate track",
+            "description": "Rate the current track.",
+            "fields": {
+                "rating": {
+                    "name": "Rating",
+                    "description": "Up, down or unrated."
                 }
             }
         },

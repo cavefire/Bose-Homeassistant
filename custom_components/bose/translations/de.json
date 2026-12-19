@@ -158,6 +158,12 @@
       "bluetooth_pairing": {
         "name": "Bluetooth‑Kopplung"
       },
+      "last_source": {
+        "name": "Letzte Quelle"
+      },
+      "last_streaming_source": {
+        "name": "Letzte Streaming-Quelle"
+      },
       "tv_power_on": {
         "name": "TV einschalten"
       },
@@ -461,6 +467,26 @@
         "app": {
           "name": "App",
           "description": "Die App, z. B. DEVICE_APP_NETFLIX."
+        }
+      }
+    },
+    "set_favorite": {
+      "name": "Favorit setzen",
+      "description": "Markiert den aktuellen Titel als Favorit oder entfernt die Markierung.",
+      "fields": {
+        "favorite": {
+          "name": "Favorit",
+          "description": "Ob der Titel ein Favorit ist."
+        }
+      }
+    },
+    "set_rating": {
+      "name": "Titel bewerten",
+      "description": "Bewertet den aktuellen Titel.",
+      "fields": {
+        "rating": {
+          "name": "Bewertung",
+          "description": "Daumen hoch, runter oder keine."
         }
       }
     },

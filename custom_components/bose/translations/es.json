@@ -118,6 +118,12 @@
       "bluetooth_pairing": {
         "name": "Emparejamiento Bluetooth"
       },
+      "last_source": {
+        "name": "Última fuente"
+      },
+      "last_streaming_source": {
+        "name": "Última fuente de streaming"
+      },
       "tv_power_on": {
         "name": "Encender TV"
       },
@@ -421,6 +427,26 @@
         "app": {
           "name": "App",
           "description": "La app, p. ej. DEVICE_APP_NETFLIX."
+        }
+      }
+    },
+    "set_favorite": {
+      "name": "Marcar como favorito",
+      "description": "Marca la pista actual como favorita o quita la marca.",
+      "fields": {
+        "favorite": {
+          "name": "Favorito",
+          "description": "Si la pista es favorita."
+        }
+      }
+    },
+    "set_rating": {
+      "name": "Valorar pista",
+      "description": "Valora la pista actual.",
+      "fields": {
+        "rating": {
+          "name": "Valoración",
+          "description": "Arriba, abajo o sin valorar."
         }
       }
     },

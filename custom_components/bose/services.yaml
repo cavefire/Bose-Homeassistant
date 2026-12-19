@@ -219,6 +219,35 @@ launch_tv_app:
       selector:
         text:
 
+set_favorite:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bose
+    favorite:
+      required: true
+      default: true
+      selector:
+        boolean:
+
+set_rating:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bose
+    rating:
+      required: true
+      selector:
+        select:
+          options:
+            - 'up'
+            - 'down'
+            - 'unrated'
+
 play_test_tones:
   fields:
     device_id:
