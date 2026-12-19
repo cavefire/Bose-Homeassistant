@@ -514,6 +514,10 @@
         }
       }
     },
+    "get_group_status": {
+      "name": "Gruppenstatus abrufen",
+      "description": "Liest den Status der aktiven Gruppen des Lautsprechers und seine Rolle darin."
+    },
     "get_connected_devices": {
       "name": "Verbundene Geräte abrufen",
       "description": "Listet die eingerichteten Geräte (z. B. den Fernseher) und gefundene, noch nicht eingerichtete Geräte."

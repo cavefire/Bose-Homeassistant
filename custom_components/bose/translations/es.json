@@ -474,6 +474,10 @@
         }
       }
     },
+    "get_group_status": {
+      "name": "Obtener estado del grupo",
+      "description": "Lee el estado de los grupos activos del altavoz y su papel en ellos."
+    },
     "get_connected_devices": {
       "name": "Obtener dispositivos conectados",
       "description": "Lista los dispositivos configurados (p. ej. la TV) y los encontrados aún sin configurar."

@@ -474,6 +474,10 @@
         }
       }
     },
+    "get_group_status": {
+      "name": "Ottieni stato del gruppo",
+      "description": "Legge lo stato dei gruppi attivi dello speaker e il suo ruolo."
+    },
     "get_connected_devices": {
       "name": "Ottieni dispositivi collegati",
       "description": "Elenca i dispositivi configurati (ad es. la TV) e quelli trovati ma non ancora configurati."

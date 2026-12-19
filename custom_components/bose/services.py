@@ -61,6 +61,22 @@ async def _lightbar_animations(speaker: BoseSpeaker, _: dict[str, Any]) -> Any:
     }
 
 
+async def _group_status(speaker: BoseSpeaker, _: dict[str, Any]) -> Any:
+    groups = []
+    for group in await speaker.get_active_groups():
+        group_id = group["activeGroupId"]
+        groups.append(
+            {
+                "active_group_id": group_id,
+                "status": await speaker.get_active_group_status(group_id),
+                "this_speaker": await speaker.get_active_group_product_status(
+                    group_id
+                ),
+            }
+        )
+    return {"groups": groups}
+
+
 async def _connected_devices(speaker: BoseSpeaker, _: dict[str, Any]) -> Any:
     result: dict[str, Any] = {}
     for key, read in (
@@ -157,6 +173,7 @@ SERVICES: dict[str, SpeakerService] = {
         {vol.Optional("action"): vol.In(list(ADAPTIQ_ACTIONS))},
         SupportsResponse.OPTIONAL,
     ),
+    "get_group_status": SpeakerService(_group_status, {}, SupportsResponse.ONLY),
     "get_connected_devices": SpeakerService(
         _connected_devices, {}, SupportsResponse.ONLY
     ),

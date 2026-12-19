@@ -1087,6 +1087,12 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
 
         if self.entity_id == master_entity_id:
             await self.speaker.stop_active_groups()
+        elif self._active_group_id is not None and self.speaker.has_capability(
+            "/grouping/activeGroups/leave"
+        ):
+            # Leaving needs no master, so it also works while the master is
+            # offline or belongs to another config entry.
+            await self.speaker.leave_active_group(self._active_group_id)
         else:
             master_entity = er.async_get(self.hass).async_get(master_entity_id)
             if master_entity is None:

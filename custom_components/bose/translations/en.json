@@ -548,6 +548,10 @@
                 }
             }
         },
+        "get_group_status": {
+            "name": "Get group status",
+            "description": "Read the status of the speaker's active groups and its role in them."
+        },
         "get_connected_devices": {
             "name": "Get connected devices",
             "description": "List the set-up devices (e.g. the TV) and the ones the soundbar found but are not set up."

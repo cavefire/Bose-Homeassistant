@@ -283,6 +283,14 @@ adaptiq:
             - 'previous'
             - 'cancel'
 
+get_group_status:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bose
+
 get_connected_devices:
   fields:
     device_id:
