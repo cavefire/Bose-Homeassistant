@@ -455,6 +455,64 @@
           "description": "L'id da Ottieni dispositivi collegati, ad es. TV."
         }
       }
+    },
+    "remote_setup": {
+      "name": "Configura telecomando",
+      "description": "Esegue la configurazione del telecomando passo per passo o ne legge lo stato.",
+      "fields": {
+        "action": {
+          "name": "Azione",
+          "description": "start, respond, send_key, complete o cancel. Vuoto per leggere solo lo stato."
+        },
+        "device_type": {
+          "name": "Tipo di dispositivo",
+          "description": "ad es. DEVICE_TYPE_TV."
+        },
+        "device_brand": {
+          "name": "Marca",
+          "description": "La marca da Elenca marche per il telecomando."
+        },
+        "input_route": {
+          "name": "Percorso di ingresso",
+          "description": "ad es. INPUT_ROUTE_TV."
+        },
+        "response": {
+          "name": "Risposta",
+          "description": "La tua risposta al test dei tasti."
+        }
+      }
+    },
+    "list_remote_brands": {
+      "name": "Elenca marche per il telecomando",
+      "description": "Elenca le marche che il telecomando può imparare per un tipo di dispositivo.",
+      "fields": {
+        "device_type": {
+          "name": "Tipo di dispositivo",
+          "description": "ad es. DEVICE_TYPE_TV."
+        },
+        "filter": {
+          "name": "Filtro",
+          "description": "Solo marche che iniziano con questo testo."
+        }
+      }
+    },
+    "remote_direct_entry": {
+      "name": "Configura telecomando per modello",
+      "description": "Configura il telecomando tramite marca e modello, senza test dei tasti.",
+      "fields": {
+        "device_type": {
+          "name": "Tipo di dispositivo",
+          "description": "ad es. DEVICE_TYPE_TV."
+        },
+        "brand": {
+          "name": "Marca",
+          "description": "La marca del dispositivo."
+        },
+        "model": {
+          "name": "Modello",
+          "description": "Il modello del dispositivo."
+        }
+      }
     }
   },
   "selector": {

@@ -529,6 +529,64 @@
                     "description": "The id from Get connected devices, e.g. TV."
                 }
             }
+        },
+        "remote_setup": {
+            "name": "Remote setup",
+            "description": "Run the remote setup session step by step, or read its state.",
+            "fields": {
+                "action": {
+                    "name": "Action",
+                    "description": "start, respond, send_key, complete or cancel. Leave empty to only read the state."
+                },
+                "device_type": {
+                    "name": "Device type",
+                    "description": "e.g. DEVICE_TYPE_TV."
+                },
+                "device_brand": {
+                    "name": "Brand",
+                    "description": "The brand from List remote brands."
+                },
+                "input_route": {
+                    "name": "Input route",
+                    "description": "e.g. INPUT_ROUTE_TV."
+                },
+                "response": {
+                    "name": "Response",
+                    "description": "Your answer to the key test."
+                }
+            }
+        },
+        "list_remote_brands": {
+            "name": "List remote brands",
+            "description": "List the brands the remote can learn for a device type.",
+            "fields": {
+                "device_type": {
+                    "name": "Device type",
+                    "description": "e.g. DEVICE_TYPE_TV."
+                },
+                "filter": {
+                    "name": "Filter",
+                    "description": "Only brands starting with this text."
+                }
+            }
+        },
+        "remote_direct_entry": {
+            "name": "Set up remote by model",
+            "description": "Set up the remote for a device by brand and model, without a key test.",
+            "fields": {
+                "device_type": {
+                    "name": "Device type",
+                    "description": "e.g. DEVICE_TYPE_TV."
+                },
+                "brand": {
+                    "name": "Brand",
+                    "description": "The device's brand."
+                },
+                "model": {
+                    "name": "Model",
+                    "description": "The device's model."
+                }
+            }
         }
     },
     "selector": {

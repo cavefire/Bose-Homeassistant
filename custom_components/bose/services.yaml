@@ -276,3 +276,77 @@ remove_connected_device:
       example: 'TV'
       selector:
         text:
+
+remote_setup:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bose
+    action:
+      required: false
+      selector:
+        select:
+          options:
+            - 'start'
+            - 'respond'
+            - 'send_key'
+            - 'complete'
+            - 'cancel'
+    device_type:
+      required: false
+      example: 'DEVICE_TYPE_TV'
+      selector:
+        text:
+    device_brand:
+      required: false
+      selector:
+        text:
+    input_route:
+      required: false
+      example: 'INPUT_ROUTE_TV'
+      selector:
+        text:
+    response:
+      required: false
+      selector:
+        text:
+
+list_remote_brands:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bose
+    device_type:
+      required: true
+      example: 'DEVICE_TYPE_TV'
+      selector:
+        text:
+    filter:
+      required: false
+      selector:
+        text:
+
+remote_direct_entry:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bose
+    device_type:
+      required: true
+      example: 'DEVICE_TYPE_TV'
+      selector:
+        text:
+    brand:
+      required: true
+      selector:
+        text:
+    model:
+      required: true
+      selector:
+        text:

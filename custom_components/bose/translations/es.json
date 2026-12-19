@@ -455,6 +455,64 @@
           "description": "El id de Obtener dispositivos conectados, p. ej. TV."
         }
       }
+    },
+    "remote_setup": {
+      "name": "Configurar mando",
+      "description": "Realiza la configuración del mando paso a paso o lee su estado.",
+      "fields": {
+        "action": {
+          "name": "Acción",
+          "description": "start, respond, send_key, complete o cancel. Vacío para solo leer el estado."
+        },
+        "device_type": {
+          "name": "Tipo de dispositivo",
+          "description": "p. ej. DEVICE_TYPE_TV."
+        },
+        "device_brand": {
+          "name": "Marca",
+          "description": "La marca de Listar marcas para el mando."
+        },
+        "input_route": {
+          "name": "Ruta de entrada",
+          "description": "p. ej. INPUT_ROUTE_TV."
+        },
+        "response": {
+          "name": "Respuesta",
+          "description": "Tu respuesta a la prueba de teclas."
+        }
+      }
+    },
+    "list_remote_brands": {
+      "name": "Listar marcas para el mando",
+      "description": "Lista las marcas que el mando puede aprender para un tipo de dispositivo.",
+      "fields": {
+        "device_type": {
+          "name": "Tipo de dispositivo",
+          "description": "p. ej. DEVICE_TYPE_TV."
+        },
+        "filter": {
+          "name": "Filtro",
+          "description": "Solo marcas que empiezan por este texto."
+        }
+      }
+    },
+    "remote_direct_entry": {
+      "name": "Configurar mando por modelo",
+      "description": "Configura el mando por marca y modelo, sin prueba de teclas.",
+      "fields": {
+        "device_type": {
+          "name": "Tipo de dispositivo",
+          "description": "p. ej. DEVICE_TYPE_TV."
+        },
+        "brand": {
+          "name": "Marca",
+          "description": "La marca del dispositivo."
+        },
+        "model": {
+          "name": "Modelo",
+          "description": "El modelo del dispositivo."
+        }
+      }
     }
   },
   "selector": {

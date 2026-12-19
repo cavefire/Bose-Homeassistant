@@ -495,6 +495,64 @@
           "description": "Die ID aus „Verbundene Geräte abrufen“, z. B. TV."
         }
       }
+    },
+    "remote_setup": {
+      "name": "Fernbedienung einrichten",
+      "description": "Führt die Einrichtung der Fernbedienung Schritt für Schritt durch oder liest ihren Zustand.",
+      "fields": {
+        "action": {
+          "name": "Aktion",
+          "description": "start, respond, send_key, complete oder cancel. Leer lassen, um nur den Zustand zu lesen."
+        },
+        "device_type": {
+          "name": "Gerätetyp",
+          "description": "z. B. DEVICE_TYPE_TV."
+        },
+        "device_brand": {
+          "name": "Marke",
+          "description": "Die Marke aus „Marken für Fernbedienung abrufen“."
+        },
+        "input_route": {
+          "name": "Eingangsweg",
+          "description": "z. B. INPUT_ROUTE_TV."
+        },
+        "response": {
+          "name": "Antwort",
+          "description": "Deine Antwort auf den Tastentest."
+        }
+      }
+    },
+    "list_remote_brands": {
+      "name": "Marken für Fernbedienung abrufen",
+      "description": "Listet die Marken, die die Fernbedienung für einen Gerätetyp lernen kann.",
+      "fields": {
+        "device_type": {
+          "name": "Gerätetyp",
+          "description": "z. B. DEVICE_TYPE_TV."
+        },
+        "filter": {
+          "name": "Filter",
+          "description": "Nur Marken, die mit diesem Text beginnen."
+        }
+      }
+    },
+    "remote_direct_entry": {
+      "name": "Fernbedienung per Modell einrichten",
+      "description": "Richtet die Fernbedienung über Marke und Modell ein, ohne Tastentest.",
+      "fields": {
+        "device_type": {
+          "name": "Gerätetyp",
+          "description": "z. B. DEVICE_TYPE_TV."
+        },
+        "brand": {
+          "name": "Marke",
+          "description": "Die Marke des Geräts."
+        },
+        "model": {
+          "name": "Modell",
+          "description": "Das Modell des Geräts."
+        }
+      }
     }
   },
   "selector": {

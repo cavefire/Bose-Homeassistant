@@ -26,6 +26,13 @@ from .const import DOMAIN
 
 DEVICE = {vol.Required("device_id"): cv.string}
 
+REMOTE_ACTIONS = {
+    "start": "ACTION_START",
+    "cancel": "ACTION_CANCEL",
+    "respond": "ACTION_USER_RESPONSE",
+    "send_key": "ACTION_SEND_KEY",
+    "complete": "ACTION_COMPLETE",
+}
 TV_INPUTS = [f"HDMI{number}" for number in range(1, 7)]
 
 
@@ -60,6 +67,18 @@ async def _connected_devices(speaker: BoseSpeaker, _: dict[str, Any]) -> Any:
         except BoseFunctionNotSupportedException:
             continue
     return result
+
+
+async def _remote_setup(speaker: BoseSpeaker, data: dict[str, Any]) -> Any:
+    if (action := data.get("action")) is None:
+        return await speaker.get_remote_integration()
+    return await speaker.set_remote_integration(
+        REMOTE_ACTIONS[action],  # type: ignore[arg-type]
+        device_type=data.get("device_type"),
+        device_brand=data.get("device_brand"),
+        input_route=data.get("input_route"),
+        response=data.get("response"),
+    )
 
 
 SERVICES: dict[str, SpeakerService] = {
@@ -126,6 +145,38 @@ SERVICES: dict[str, SpeakerService] = {
     "remove_connected_device": SpeakerService(
         lambda speaker, data: speaker.remove_device(data["id"]),
         {vol.Required("id"): cv.string},
+    ),
+    "remote_setup": SpeakerService(
+        _remote_setup,
+        {
+            vol.Optional("action"): vol.In(list(REMOTE_ACTIONS)),
+            vol.Optional("device_type"): cv.string,
+            vol.Optional("device_brand"): cv.string,
+            vol.Optional("input_route"): cv.string,
+            vol.Optional("response"): cv.string,
+        },
+        SupportsResponse.OPTIONAL,
+    ),
+    "list_remote_brands": SpeakerService(
+        lambda speaker, data: speaker.get_remote_brand_list(
+            data["device_type"], data.get("filter")
+        ),
+        {
+            vol.Required("device_type"): cv.string,
+            vol.Optional("filter"): cv.string,
+        },
+        SupportsResponse.ONLY,
+    ),
+    "remote_direct_entry": SpeakerService(
+        lambda speaker, data: speaker.set_remote_direct_entry(
+            data["device_type"], data["brand"], data["model"]
+        ),
+        {
+            vol.Required("device_type"): cv.string,
+            vol.Required("brand"): cv.string,
+            vol.Required("model"): cv.string,
+        },
+        SupportsResponse.OPTIONAL,
     ),
 }
 
