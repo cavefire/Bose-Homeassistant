@@ -309,6 +309,11 @@
       "hpd_delay": {
         "name": "HDMI-Hot-Plug-Verzögerung"
       }
+    },
+    "update": {
+      "firmware": {
+        "name": "Firmware"
+      }
     }
   },
   "exceptions": {

@@ -343,6 +343,11 @@
             "keep_hdmi_address": {
                 "name": "Keep HDMI address"
             }
+        },
+        "update": {
+            "firmware": {
+                "name": "Firmware"
+            }
         }
     },
     "exceptions": {

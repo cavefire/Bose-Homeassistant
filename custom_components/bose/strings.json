@@ -309,6 +309,11 @@
       "hpd_delay": {
         "name": "HDMI hot plug delay"
       }
+    },
+    "update": {
+      "firmware": {
+        "name": "Firmware"
+      }
     }
   },
   "exceptions": {

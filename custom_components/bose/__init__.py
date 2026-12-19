@@ -223,6 +223,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
             "binary_sensor",
             "switch",
             "button",
+            "update",
         ],
     )
 
@@ -491,6 +492,7 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> 
         "binary_sensor",
         "switch",
         "button",
+        "update",
     ]
     unload_ok = True
     for platform in platforms:
