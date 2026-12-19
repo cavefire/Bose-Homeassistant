@@ -3,7 +3,7 @@
 import asyncio
 import re
 
-from pybose.BoseResponse import Audio
+from pybose.BoseResponse import Audio, HpdDelay
 from pybose.BoseSpeaker import BoseSpeaker
 
 from homeassistant.components.number import NumberEntity, NumberMode
@@ -32,6 +32,8 @@ AUDIO_SLIDERS = (
     "subwooferGain",
     "avSync",
 )
+
+HPD_DELAY = "/video/source/hpdDelay"
 
 # Last resort for a speaker that reports a setting without a range of its own.
 FALLBACK_RANGES = {"avSync": (0, 200, 10)}
@@ -96,6 +98,9 @@ async def async_setup_entry(
         for option, audio in zip(AUDIO_SLIDERS, settings, strict=True)
         if audio is not None
     )
+
+    if speaker.has_capability(HPD_DELAY):
+        async_add_entities([BoseHpdDelayNumber(speaker)], update_before_add=True)
 
 
 class BoseAudioSlider(BoseBaseEntity, NumberEntity):
@@ -210,3 +215,53 @@ class BoseAudioSlider(BoseBaseEntity, NumberEntity):
         self._attr_native_value = int(value)
         self._attr_available = True
         self._write_state()
+
+
+class BoseHpdDelayNumber(BoseBaseEntity, NumberEntity):
+    """How long the soundbar waits before it reports HDMI hot plug to the TV."""
+
+    _attr_mode = NumberMode.BOX
+    _attr_icon = "mdi:timer-cog-outline"
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_translation_key = "hpd_delay"
+    _attr_should_poll = True
+
+    def __init__(self, speaker: BoseSpeaker) -> None:
+        """Initialize the number entity."""
+        BoseBaseEntity.__init__(self, speaker)
+        self._attr_native_min_value = 0
+        self._attr_native_max_value = 10000
+        self._attr_native_step = 1
+
+    def _parse_message(self, data):
+        """Parse the message from the speaker."""
+        if data.get("header", {}).get("resource") == HPD_DELAY:
+            self._parse_delay(HpdDelay(data.get("body") or {}))
+            if self.hass is not None and self.entity_id:
+                self.async_write_ha_state()
+
+    def _parse_delay(self, data: HpdDelay) -> None:
+        """Store the delay and the range the speaker reports with it."""
+        self._attr_available = True
+        self._attr_native_value = (data.get("delay") or {}).get("value")
+        properties = data.get("properties") or {}
+        if (minimum := properties.get("min")) is not None:
+            self._attr_native_min_value = minimum
+        if (maximum := properties.get("max")) is not None:
+            self._attr_native_max_value = maximum
+        if step := properties.get("step"):
+            self._attr_native_step = step
+
+    async def async_update(self) -> None:
+        """Read the delay."""
+        try:
+            self._parse_delay(await self.speaker.get_hpd_delay())
+        except Exception:  # noqa: BLE001
+            _LOGGER.debug("Cannot read the HDMI hot plug delay", exc_info=True)
+            self._attr_available = False
+
+    async def async_set_native_value(self, value: float) -> None:
+        """Set the delay."""
+        await self.speaker.set_hpd_delay(int(value))
+        self._attr_native_value = int(value)
+        self.async_write_ha_state()

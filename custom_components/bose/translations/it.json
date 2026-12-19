@@ -213,6 +213,15 @@
       },
       "network_ip": {
         "name": "Indirizzo IP di rete"
+      },
+      "video_format": {
+        "name": "Formato video",
+        "state": {
+          "1080p": "1080p",
+          "720p": "720p",
+          "480p": "480p",
+          "any": "Qualsiasi"
+        }
       }
     },
     "switch": {
@@ -224,6 +233,9 @@
       },
       "rears": {
         "name": "Altoparlanti posteriori"
+      },
+      "keep_hdmi_address": {
+        "name": "Mantieni indirizzo HDMI"
       }
     },
     "number": {
@@ -253,6 +265,9 @@
       },
       "system_surround_level": {
         "name": "Surround"
+      },
+      "hpd_delay": {
+        "name": "Ritardo hot plug HDMI"
       }
     }
   },

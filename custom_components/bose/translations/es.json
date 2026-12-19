@@ -213,6 +213,15 @@
       },
       "network_ip": {
         "name": "Dirección IP de red"
+      },
+      "video_format": {
+        "name": "Formato de vídeo",
+        "state": {
+          "1080p": "1080p",
+          "720p": "720p",
+          "480p": "480p",
+          "any": "Cualquiera"
+        }
       }
     },
     "switch": {
@@ -224,6 +233,9 @@
       },
       "rears": {
         "name": "Altavoces traseros"
+      },
+      "keep_hdmi_address": {
+        "name": "Mantener dirección HDMI"
       }
     },
     "number": {
@@ -253,6 +265,9 @@
       },
       "system_surround_level": {
         "name": "Sonido envolvente"
+      },
+      "hpd_delay": {
+        "name": "Retardo de conexión HDMI"
       }
     }
   },

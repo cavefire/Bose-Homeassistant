@@ -73,6 +73,9 @@ async def async_setup_entry(
                 "Not adding network sensors for %s: %s", config_entry.data["ip"], err
             )
 
+    if speaker.has_capability("/video/format"):
+        entities.append(BoseVideoFormatSensor(speaker))
+
     if entities:
         async_add_entities(entities, update_before_add=True)
 
@@ -256,3 +259,43 @@ class BoseNetworkIpSensor(BoseBaseEntity, BoseNetworkBase, SensorEntity):
     def update_from_network_status(self, network_status: NetworkStatus):
         """Update sensor state."""
         self._attr_native_value = network_status.get("primaryIpAddress")
+
+
+VIDEO_FORMATS = {
+    "VF_1080p": "1080p",
+    "VF_720p": "720p",
+    "VF_480p": "480p",
+    "VF_ANY": "any",
+}
+
+
+class BoseVideoFormatSensor(BoseBaseEntity, SensorEntity):
+    """The video format of the soundbar's HDMI output."""
+
+    _attr_translation_key = "video_format"
+    _attr_icon = "mdi:video"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = list(VIDEO_FORMATS.values())
+
+    def __init__(self, speaker: BoseSpeaker) -> None:
+        """Initialize the sensor."""
+        BoseBaseEntity.__init__(self, speaker)
+
+    def _parse_message(self, data):
+        """Parse the message from the speaker."""
+        if data.get("header", {}).get("resource") == "/video/format":
+            self._parse_format(data.get("body") or {})
+            self.async_write_ha_state()
+
+    def _parse_format(self, data) -> None:
+        """Store the format."""
+        self._attr_available = True
+        self._attr_native_value = VIDEO_FORMATS.get(data.get("format"))
+
+    async def async_update(self) -> None:
+        """Read the video format."""
+        try:
+            self._parse_format(await self.speaker.get_video_format())
+        except Exception:  # noqa: BLE001
+            _LOGGER.debug("Cannot read the video format", exc_info=True)
+            self._attr_available = False

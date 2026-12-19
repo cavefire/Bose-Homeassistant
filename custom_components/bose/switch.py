@@ -14,6 +14,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import _LOGGER, DOMAIN
 from .entity import BoseBaseEntity
 
+PHYSICAL_ADDRESS_MODE = "/video/source/physicalAddressMode"
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -50,6 +52,10 @@ async def async_setup_entry(
         entities,
         update_before_add=False,
     )
+    if speaker.has_capability(PHYSICAL_ADDRESS_MODE):
+        async_add_entities(
+            [BosePhysicalAddressSwitch(speaker)], update_before_add=True
+        )
 
 
 class BoseAccessorySwitch(BoseBaseEntity, SwitchEntity):
@@ -204,3 +210,46 @@ class BoseStandbySettingSwitch(BoseBaseEntity, SwitchEntity):
         self._attr_available = True
         if self.hass:
             self.async_write_ha_state()
+
+
+class BosePhysicalAddressSwitch(BoseBaseEntity, SwitchEntity):
+    """Keep the HDMI-CEC physical address instead of negotiating a new one."""
+
+    _attr_translation_key = "keep_hdmi_address"
+    _attr_icon = "mdi:video-input-hdmi"
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, speaker: BoseSpeaker) -> None:
+        """Initialize the switch."""
+        BoseBaseEntity.__init__(self, speaker)
+        self._attr_is_on = None
+
+    def _parse_message(self, data):
+        """Parse the message from the speaker."""
+        if data.get("header", {}).get("resource") == PHYSICAL_ADDRESS_MODE:
+            self._attr_is_on = (data.get("body") or {}).get("saveAddress")
+            self._attr_available = True
+            self.async_write_ha_state()
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Keep the address."""
+        await self.speaker.set_physical_address_mode(True)
+        self._attr_is_on = True
+        self.async_write_ha_state()
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Negotiate the address again."""
+        await self.speaker.set_physical_address_mode(False)
+        self._attr_is_on = False
+        self.async_write_ha_state()
+
+    async def async_update(self) -> None:
+        """Read the setting."""
+        try:
+            mode = await self.speaker.get_physical_address_mode()
+        except Exception:  # noqa: BLE001
+            _LOGGER.debug("Cannot read the HDMI address mode", exc_info=True)
+            self._attr_available = False
+            return
+        self._attr_is_on = mode.get("saveAddress")
+        self._attr_available = True
