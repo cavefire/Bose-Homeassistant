@@ -197,6 +197,24 @@ TV_BUTTONS = (
     ),
 )
 
+TONE_BUTTONS = {
+    "rears": BoseActionDescription(
+        key="test_tone_rears",
+        icon="mdi:surround-sound",
+        resource="/accessories/playTones",
+        press=lambda speaker: speaker.play_accessory_tones(rears=True),
+        config=True,
+    ),
+    "subs": BoseActionDescription(
+        key="test_tone_subs",
+        icon="mdi:speaker",
+        resource="/accessories/playTones",
+        press=lambda speaker: speaker.play_accessory_tones(subs=True),
+        config=True,
+    ),
+}
+
+
 async def _has_tv(speaker: BoseSpeaker) -> bool:
     """Return whether a TV is set up for the speaker to control."""
     if not speaker.has_capability("/device/configuredDevices"):
@@ -218,6 +236,12 @@ async def _action_buttons(
     descriptions: list[BoseActionDescription] = []
     if await _has_tv(speaker):
         descriptions.extend(TV_BUTTONS)
+    if accessories:
+        descriptions.extend(
+            description
+            for kind, description in TONE_BUTTONS.items()
+            if accessories.get(kind)
+        )
     return [
         BoseActionButton(speaker, description)
         for description in descriptions

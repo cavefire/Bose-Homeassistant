@@ -203,6 +203,12 @@
             },
             "tv_channel_down": {
                 "name": "TV channel down"
+            },
+            "test_tone_rears": {
+                "name": "Test tone rear speakers"
+            },
+            "test_tone_subs": {
+                "name": "Test tone subwoofer"
             }
         },
         "media_player": {
@@ -483,6 +489,30 @@
                 "app": {
                     "name": "App",
                     "description": "The app, e.g. DEVICE_APP_NETFLIX."
+                }
+            }
+        },
+        "play_test_tones": {
+            "name": "Play test tones",
+            "description": "Play test tones on the rear speakers and/or the subwoofer.",
+            "fields": {
+                "rears": {
+                    "name": "Rear speakers",
+                    "description": "Play the tone on the rear speakers."
+                },
+                "subs": {
+                    "name": "Subwoofer",
+                    "description": "Play the tone on the subwoofer."
+                }
+            }
+        },
+        "adaptiq": {
+            "name": "ADAPTiQ",
+            "description": "Start, step through or cancel the ADAPTiQ room calibration, or read its state. It needs the ADAPTiQ headset.",
+            "fields": {
+                "action": {
+                    "name": "Action",
+                    "description": "Start, cancel, advance or previous. Leave empty to only read the state."
                 }
             }
         },

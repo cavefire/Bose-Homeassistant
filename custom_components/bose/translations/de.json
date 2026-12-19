@@ -169,6 +169,12 @@
       },
       "tv_channel_down": {
         "name": "TV-Kanal runter"
+      },
+      "test_tone_rears": {
+        "name": "Testton Rücklautsprecher"
+      },
+      "test_tone_subs": {
+        "name": "Testton Subwoofer"
       }
     },
     "media_player": {
@@ -449,6 +455,30 @@
         "app": {
           "name": "App",
           "description": "Die App, z. B. DEVICE_APP_NETFLIX."
+        }
+      }
+    },
+    "play_test_tones": {
+      "name": "Testtöne abspielen",
+      "description": "Spielt Testtöne auf den Rücklautsprechern und/oder dem Subwoofer.",
+      "fields": {
+        "rears": {
+          "name": "Rücklautsprecher",
+          "description": "Ton auf den Rücklautsprechern abspielen."
+        },
+        "subs": {
+          "name": "Subwoofer",
+          "description": "Ton auf dem Subwoofer abspielen."
+        }
+      }
+    },
+    "adaptiq": {
+      "name": "ADAPTiQ",
+      "description": "Startet, steuert oder bricht die ADAPTiQ-Raumkalibrierung ab oder liest ihren Zustand. Benötigt das ADAPTiQ-Headset.",
+      "fields": {
+        "action": {
+          "name": "Aktion",
+          "description": "Start, Abbrechen, Weiter oder Zurück. Leer lassen, um nur den Zustand zu lesen."
         }
       }
     },

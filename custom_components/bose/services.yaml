@@ -219,6 +219,41 @@ launch_tv_app:
       selector:
         text:
 
+play_test_tones:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bose
+    rears:
+      required: false
+      default: false
+      selector:
+        boolean:
+    subs:
+      required: false
+      default: false
+      selector:
+        boolean:
+
+adaptiq:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bose
+    action:
+      required: false
+      selector:
+        select:
+          options:
+            - 'start'
+            - 'advance'
+            - 'previous'
+            - 'cancel'
+
 get_connected_devices:
   fields:
     device_id:

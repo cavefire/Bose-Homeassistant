@@ -26,6 +26,12 @@ from .const import DOMAIN
 
 DEVICE = {vol.Required("device_id"): cv.string}
 
+ADAPTIQ_ACTIONS = {
+    "start": "ACTION_ENTER",
+    "cancel": "ACTION_CANCEL",
+    "advance": "ACTION_ADVANCE",
+    "previous": "ACTION_PREVIOUS",
+}
 REMOTE_ACTIONS = {
     "start": "ACTION_START",
     "cancel": "ACTION_CANCEL",
@@ -124,6 +130,24 @@ SERVICES: dict[str, SpeakerService] = {
     "launch_tv_app": SpeakerService(
         lambda speaker, data: speaker.launch_peripheral_app(data["app"]),
         {vol.Required("app"): cv.string},
+    ),
+    "play_test_tones": SpeakerService(
+        lambda speaker, data: speaker.play_accessory_tones(
+            rears=data["rears"], subs=data["subs"]
+        ),
+        {
+            vol.Optional("rears", default=False): cv.boolean,
+            vol.Optional("subs", default=False): cv.boolean,
+        },
+    ),
+    "adaptiq": SpeakerService(
+        lambda speaker, data: (
+            speaker.set_adaptiq(ADAPTIQ_ACTIONS[data["action"]])  # type: ignore[arg-type]
+            if data.get("action")
+            else speaker.get_adaptiq()
+        ),
+        {vol.Optional("action"): vol.In(list(ADAPTIQ_ACTIONS))},
+        SupportsResponse.OPTIONAL,
     ),
     "get_connected_devices": SpeakerService(
         _connected_devices, {}, SupportsResponse.ONLY

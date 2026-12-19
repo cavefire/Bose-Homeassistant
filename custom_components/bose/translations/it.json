@@ -129,6 +129,12 @@
       },
       "tv_channel_down": {
         "name": "Canale TV precedente"
+      },
+      "test_tone_rears": {
+        "name": "Tono di prova diffusori posteriori"
+      },
+      "test_tone_subs": {
+        "name": "Tono di prova subwoofer"
       }
     },
     "media_player": {
@@ -409,6 +415,30 @@
         "app": {
           "name": "App",
           "description": "L'app, ad es. DEVICE_APP_NETFLIX."
+        }
+      }
+    },
+    "play_test_tones": {
+      "name": "Riproduci toni di prova",
+      "description": "Riproduce toni di prova sui diffusori posteriori e/o sul subwoofer.",
+      "fields": {
+        "rears": {
+          "name": "Diffusori posteriori",
+          "description": "Riproduci il tono sui diffusori posteriori."
+        },
+        "subs": {
+          "name": "Subwoofer",
+          "description": "Riproduci il tono sul subwoofer."
+        }
+      }
+    },
+    "adaptiq": {
+      "name": "ADAPTiQ",
+      "description": "Avvia, fa avanzare o annulla la calibrazione ADAPTiQ, o ne legge lo stato. Richiede le cuffie ADAPTiQ.",
+      "fields": {
+        "action": {
+          "name": "Azione",
+          "description": "Avvia, annulla, avanti o indietro. Vuoto per leggere solo lo stato."
         }
       }
     },
