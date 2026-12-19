@@ -1,4 +1,8 @@
-"""Support for Bose power button."""
+"""Support for Bose buttons."""
+
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from typing import Any
 
 from pybose.BoseResponse import Preset
 from pybose.BoseSpeaker import BoseSpeaker
@@ -35,6 +39,12 @@ async def async_setup_entry(
     # Add Bluetooth pairing button if Bluetooth is supported
     if speaker.has_capability("/bluetooth/sink/pairable"):
         entities.append(BoseBluetoothPairButton(speaker, config_entry))
+
+    entities.extend(
+        await _action_buttons(
+            speaker, hass.data[DOMAIN][config_entry.entry_id].get("accessories")
+        )
+    )
 
     # Add button entity with device info
     async_add_entities(
@@ -145,3 +155,90 @@ class BoseBluetoothPairButton(BoseBaseEntity, ButtonEntity):
                 translation_key="bluetooth_pairing_failed",
                 translation_placeholders={"error": str(err)},
             ) from err
+
+
+@dataclass(frozen=True, kw_only=True)
+class BoseActionDescription:
+    """A button that runs one speaker function."""
+
+    key: str
+    icon: str
+    resource: str
+    press: Callable[[BoseSpeaker], Awaitable[Any]]
+    config: bool = False
+
+
+TV = "TV"
+
+TV_BUTTONS = (
+    BoseActionDescription(
+        key="tv_power_on",
+        icon="mdi:television",
+        resource="/device/peripheral/power",
+        press=lambda speaker: speaker.set_peripheral_power(TV, "ON"),
+    ),
+    BoseActionDescription(
+        key="tv_power_off",
+        icon="mdi:television-off",
+        resource="/device/peripheral/power",
+        press=lambda speaker: speaker.set_peripheral_power(TV, "OFF"),
+    ),
+    BoseActionDescription(
+        key="tv_channel_up",
+        icon="mdi:arrow-up-bold-box-outline",
+        resource="/device/peripheral/channel/delta",
+        press=lambda speaker: speaker.change_peripheral_channel(1),
+    ),
+    BoseActionDescription(
+        key="tv_channel_down",
+        icon="mdi:arrow-down-bold-box-outline",
+        resource="/device/peripheral/channel/delta",
+        press=lambda speaker: speaker.change_peripheral_channel(-1),
+    ),
+)
+
+async def _has_tv(speaker: BoseSpeaker) -> bool:
+    """Return whether a TV is set up for the speaker to control."""
+    if not speaker.has_capability("/device/configuredDevices"):
+        return False
+    try:
+        devices = await speaker.get_configured_devices()
+    except Exception:  # noqa: BLE001
+        _LOGGER.debug("Cannot read the configured devices", exc_info=True)
+        return False
+    return any(
+        device.get("id") == TV for device in devices.get("configurations") or []
+    )
+
+
+async def _action_buttons(
+    speaker: BoseSpeaker, accessories: Any
+) -> list[BoseBaseEntity]:
+    """Return the action buttons the speaker supports."""
+    descriptions: list[BoseActionDescription] = []
+    if await _has_tv(speaker):
+        descriptions.extend(TV_BUTTONS)
+    return [
+        BoseActionButton(speaker, description)
+        for description in descriptions
+        if speaker.has_capability(description.resource)
+    ]
+
+
+class BoseActionButton(BoseBaseEntity, ButtonEntity):
+    """A button that runs one speaker function."""
+
+    def __init__(
+        self, speaker: BoseSpeaker, description: BoseActionDescription
+    ) -> None:
+        """Initialize the button."""
+        BoseBaseEntity.__init__(self, speaker)
+        self._description = description
+        self._attr_translation_key = description.key
+        self._attr_icon = description.icon
+        if description.config:
+            self._attr_entity_category = EntityCategory.CONFIG
+
+    async def async_press(self, **kwargs) -> None:
+        """Run the speaker function."""
+        await self._description.press(self.speaker)

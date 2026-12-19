@@ -117,6 +117,18 @@
     "button": {
       "bluetooth_pairing": {
         "name": "Accoppiamento Bluetooth"
+      },
+      "tv_power_on": {
+        "name": "Accendi TV"
+      },
+      "tv_power_off": {
+        "name": "Spegni TV"
+      },
+      "tv_channel_up": {
+        "name": "Canale TV successivo"
+      },
+      "tv_channel_down": {
+        "name": "Canale TV precedente"
       }
     },
     "media_player": {
@@ -345,6 +357,104 @@
     "get_lightbar_animations": {
       "name": "Ottieni animazioni della barra luminosa",
       "description": "Elenca le animazioni e le transizioni della barra luminosa e quella in riproduzione."
+    },
+    "set_tv_power": {
+      "name": "Accendi o spegni la TV",
+      "description": "Accende o spegne la TV (o un altro dispositivo collegato) tramite la soundbar.",
+      "fields": {
+        "power": {
+          "name": "Accensione",
+          "description": "Acceso o spento."
+        },
+        "peripheral": {
+          "name": "Dispositivo",
+          "description": "Il dispositivo collegato, TV per impostazione predefinita."
+        }
+      }
+    },
+    "set_tv_input": {
+      "name": "Seleziona ingresso TV",
+      "description": "Passa la TV a un ingresso HDMI.",
+      "fields": {
+        "input": {
+          "name": "Ingresso",
+          "description": "L'ingresso HDMI, da HDMI1 a HDMI6."
+        }
+      }
+    },
+    "set_tv_channel": {
+      "name": "Imposta canale TV",
+      "description": "Sintonizza la TV o il decoder su un canale.",
+      "fields": {
+        "channel": {
+          "name": "Canale",
+          "description": "Il numero del canale."
+        }
+      }
+    },
+    "change_tv_channel": {
+      "name": "Cambia canale TV",
+      "description": "Sposta i canali della TV o del decoder in su o in giù.",
+      "fields": {
+        "delta": {
+          "name": "Passi",
+          "description": "Quanti canali, negativo per scendere."
+        }
+      }
+    },
+    "launch_tv_app": {
+      "name": "Avvia app TV",
+      "description": "Avvia un'app sul dispositivo collegato.",
+      "fields": {
+        "app": {
+          "name": "App",
+          "description": "L'app, ad es. DEVICE_APP_NETFLIX."
+        }
+      }
+    },
+    "get_connected_devices": {
+      "name": "Ottieni dispositivi collegati",
+      "description": "Elenca i dispositivi configurati (ad es. la TV) e quelli trovati ma non ancora configurati."
+    },
+    "set_up_connected_device": {
+      "name": "Configura dispositivo collegato",
+      "description": "Aggiunge un dispositivo controllato dalla soundbar, ad es. uno da Ottieni dispositivi collegati.",
+      "fields": {
+        "device": {
+          "name": "Dispositivo",
+          "description": "Il dispositivo come restituito da Ottieni dispositivi collegati."
+        }
+      }
+    },
+    "configure_connected_device": {
+      "name": "Modifica dispositivo collegato",
+      "description": "Cambia la configurazione di un dispositivo configurato.",
+      "fields": {
+        "configuration": {
+          "name": "Configurazione",
+          "description": "La nuova configurazione."
+        }
+      }
+    },
+    "set_cable_info": {
+      "name": "Imposta fornitore via cavo",
+      "description": "Imposta i dati del fornitore via cavo o satellite.",
+      "fields": {
+        "cable_info": {
+          "name": "Dati del fornitore",
+          "description": "cableProvider, zipcode e pin."
+        }
+      }
+    },
+    "remove_connected_device": {
+      "name": "Rimuovi dispositivo collegato",
+      "description": "Rimuove un dispositivo configurato.",
+      "fields": {
+        "id": {
+          "name": "ID dispositivo",
+          "description": "L'id da Ottieni dispositivi collegati, ad es. TV."
+        }
+      }
     }
   },
   "selector": {

@@ -157,6 +157,18 @@
     "button": {
       "bluetooth_pairing": {
         "name": "Bluetooth Pairing"
+      },
+      "tv_power_on": {
+        "name": "TV on"
+      },
+      "tv_power_off": {
+        "name": "TV off"
+      },
+      "tv_channel_up": {
+        "name": "TV channel up"
+      },
+      "tv_channel_down": {
+        "name": "TV channel down"
       }
     },
     "media_player": {
@@ -385,6 +397,104 @@
     "get_lightbar_animations": {
       "name": "Get light bar animations",
       "description": "List the animations and transitions the light bar supports, and the one playing."
+    },
+    "set_tv_power": {
+      "name": "Switch TV on or off",
+      "description": "Switch the TV (or another connected device) on or off through the soundbar.",
+      "fields": {
+        "power": {
+          "name": "Power",
+          "description": "On or off."
+        },
+        "peripheral": {
+          "name": "Device",
+          "description": "The connected device, TV by default."
+        }
+      }
+    },
+    "set_tv_input": {
+      "name": "Select TV input",
+      "description": "Switch the TV to an HDMI input.",
+      "fields": {
+        "input": {
+          "name": "Input",
+          "description": "The HDMI input, HDMI1 to HDMI6."
+        }
+      }
+    },
+    "set_tv_channel": {
+      "name": "Set TV channel",
+      "description": "Tune the TV or set-top box to a channel.",
+      "fields": {
+        "channel": {
+          "name": "Channel",
+          "description": "The channel number."
+        }
+      }
+    },
+    "change_tv_channel": {
+      "name": "Change TV channel",
+      "description": "Move the TV or set-top box channels up or down.",
+      "fields": {
+        "delta": {
+          "name": "Steps",
+          "description": "How many channels, negative to go down."
+        }
+      }
+    },
+    "launch_tv_app": {
+      "name": "Launch TV app",
+      "description": "Launch an app on the connected device.",
+      "fields": {
+        "app": {
+          "name": "App",
+          "description": "The app, e.g. DEVICE_APP_NETFLIX."
+        }
+      }
+    },
+    "get_connected_devices": {
+      "name": "Get connected devices",
+      "description": "List the set-up devices (e.g. the TV) and the ones the soundbar found but are not set up."
+    },
+    "set_up_connected_device": {
+      "name": "Set up connected device",
+      "description": "Add a device for the soundbar to control, e.g. one from Get connected devices.",
+      "fields": {
+        "device": {
+          "name": "Device",
+          "description": "The device as Get connected devices returns it."
+        }
+      }
+    },
+    "configure_connected_device": {
+      "name": "Configure connected device",
+      "description": "Change the configuration of a set-up device.",
+      "fields": {
+        "configuration": {
+          "name": "Configuration",
+          "description": "The new configuration."
+        }
+      }
+    },
+    "set_cable_info": {
+      "name": "Set cable provider",
+      "description": "Set the cable or satellite provider details.",
+      "fields": {
+        "cable_info": {
+          "name": "Provider details",
+          "description": "cableProvider, zipcode and pin."
+        }
+      }
+    },
+    "remove_connected_device": {
+      "name": "Remove connected device",
+      "description": "Remove a set-up device.",
+      "fields": {
+        "id": {
+          "name": "Device ID",
+          "description": "The id from Get connected devices, e.g. TV."
+        }
+      }
     }
   },
   "selector": {

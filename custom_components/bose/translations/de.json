@@ -157,6 +157,18 @@
     "button": {
       "bluetooth_pairing": {
         "name": "Bluetooth‑Kopplung"
+      },
+      "tv_power_on": {
+        "name": "TV einschalten"
+      },
+      "tv_power_off": {
+        "name": "TV ausschalten"
+      },
+      "tv_channel_up": {
+        "name": "TV-Kanal hoch"
+      },
+      "tv_channel_down": {
+        "name": "TV-Kanal runter"
       }
     },
     "media_player": {
@@ -385,6 +397,104 @@
     "get_lightbar_animations": {
       "name": "Lichtleisten-Animationen abrufen",
       "description": "Listet die Animationen und Übergänge der Lichtleiste sowie die laufende Animation."
+    },
+    "set_tv_power": {
+      "name": "TV ein- oder ausschalten",
+      "description": "Schaltet den Fernseher (oder ein anderes verbundenes Gerät) über die Soundbar ein oder aus.",
+      "fields": {
+        "power": {
+          "name": "Ein",
+          "description": "Ein oder aus."
+        },
+        "peripheral": {
+          "name": "Gerät",
+          "description": "Das verbundene Gerät, standardmäßig TV."
+        }
+      }
+    },
+    "set_tv_input": {
+      "name": "TV-Eingang wählen",
+      "description": "Schaltet den Fernseher auf einen HDMI-Eingang.",
+      "fields": {
+        "input": {
+          "name": "Eingang",
+          "description": "Der HDMI-Eingang, HDMI1 bis HDMI6."
+        }
+      }
+    },
+    "set_tv_channel": {
+      "name": "TV-Kanal einstellen",
+      "description": "Stellt den Fernseher oder die Set-Top-Box auf einen Kanal.",
+      "fields": {
+        "channel": {
+          "name": "Kanal",
+          "description": "Die Kanalnummer."
+        }
+      }
+    },
+    "change_tv_channel": {
+      "name": "TV-Kanal wechseln",
+      "description": "Schaltet die Kanäle des Fernsehers oder der Set-Top-Box hoch oder runter.",
+      "fields": {
+        "delta": {
+          "name": "Schritte",
+          "description": "Wie viele Kanäle, negativ für runter."
+        }
+      }
+    },
+    "launch_tv_app": {
+      "name": "TV-App starten",
+      "description": "Startet eine App auf dem verbundenen Gerät.",
+      "fields": {
+        "app": {
+          "name": "App",
+          "description": "Die App, z. B. DEVICE_APP_NETFLIX."
+        }
+      }
+    },
+    "get_connected_devices": {
+      "name": "Verbundene Geräte abrufen",
+      "description": "Listet die eingerichteten Geräte (z. B. den Fernseher) und gefundene, noch nicht eingerichtete Geräte."
+    },
+    "set_up_connected_device": {
+      "name": "Verbundenes Gerät einrichten",
+      "description": "Fügt ein Gerät hinzu, das die Soundbar steuert, z. B. eines aus „Verbundene Geräte abrufen“.",
+      "fields": {
+        "device": {
+          "name": "Gerät",
+          "description": "Das Gerät, wie „Verbundene Geräte abrufen“ es liefert."
+        }
+      }
+    },
+    "configure_connected_device": {
+      "name": "Verbundenes Gerät konfigurieren",
+      "description": "Ändert die Konfiguration eines eingerichteten Geräts.",
+      "fields": {
+        "configuration": {
+          "name": "Konfiguration",
+          "description": "Die neue Konfiguration."
+        }
+      }
+    },
+    "set_cable_info": {
+      "name": "Kabelanbieter festlegen",
+      "description": "Legt die Angaben zum Kabel- oder Satellitenanbieter fest.",
+      "fields": {
+        "cable_info": {
+          "name": "Anbieterangaben",
+          "description": "cableProvider, zipcode und pin."
+        }
+      }
+    },
+    "remove_connected_device": {
+      "name": "Verbundenes Gerät entfernen",
+      "description": "Entfernt ein eingerichtetes Gerät.",
+      "fields": {
+        "id": {
+          "name": "Geräte-ID",
+          "description": "Die ID aus „Verbundene Geräte abrufen“, z. B. TV."
+        }
+      }
     }
   },
   "selector": {

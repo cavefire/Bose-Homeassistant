@@ -26,6 +26,8 @@ from .const import DOMAIN
 
 DEVICE = {vol.Required("device_id"): cv.string}
 
+TV_INPUTS = [f"HDMI{number}" for number in range(1, 7)]
+
 
 @dataclass(frozen=True)
 class SpeakerService:
@@ -46,6 +48,20 @@ async def _lightbar_animations(speaker: BoseSpeaker, _: dict[str, Any]) -> Any:
     }
 
 
+async def _connected_devices(speaker: BoseSpeaker, _: dict[str, Any]) -> Any:
+    result: dict[str, Any] = {}
+    for key, read in (
+        ("configured", speaker.get_configured_devices),
+        ("assumed_tvs", speaker.get_assumed_tvs),
+        ("assumed_sources", speaker.get_assumed_sources),
+    ):
+        try:
+            result[key] = await read()
+        except BoseFunctionNotSupportedException:
+            continue
+    return result
+
+
 SERVICES: dict[str, SpeakerService] = {
     "play_lightbar_animation": SpeakerService(
         lambda speaker, data: speaker.set_lightbar(
@@ -64,6 +80,52 @@ SERVICES: dict[str, SpeakerService] = {
     ),
     "get_lightbar_animations": SpeakerService(
         _lightbar_animations, {}, SupportsResponse.ONLY
+    ),
+    "set_tv_power": SpeakerService(
+        lambda speaker, data: speaker.set_peripheral_power(
+            data["peripheral"], "ON" if data["power"] else "OFF"
+        ),
+        {
+            vol.Required("power"): cv.boolean,
+            vol.Optional("peripheral", default="TV"): cv.string,
+        },
+    ),
+    "set_tv_input": SpeakerService(
+        lambda speaker, data: speaker.set_device_input(data["input"]),
+        {vol.Required("input"): vol.In(TV_INPUTS)},
+    ),
+    "set_tv_channel": SpeakerService(
+        lambda speaker, data: speaker.set_peripheral_channel(data["channel"]),
+        {vol.Required("channel"): cv.string},
+    ),
+    "change_tv_channel": SpeakerService(
+        lambda speaker, data: speaker.change_peripheral_channel(data["delta"]),
+        {vol.Required("delta"): vol.Coerce(int)},
+    ),
+    "launch_tv_app": SpeakerService(
+        lambda speaker, data: speaker.launch_peripheral_app(data["app"]),
+        {vol.Required("app"): cv.string},
+    ),
+    "get_connected_devices": SpeakerService(
+        _connected_devices, {}, SupportsResponse.ONLY
+    ),
+    "set_up_connected_device": SpeakerService(
+        lambda speaker, data: speaker.setup_device(data["device"]),
+        {vol.Required("device"): dict},
+        SupportsResponse.OPTIONAL,
+    ),
+    "configure_connected_device": SpeakerService(
+        lambda speaker, data: speaker.configure_device(data["configuration"]),
+        {vol.Required("configuration"): dict},
+        SupportsResponse.OPTIONAL,
+    ),
+    "set_cable_info": SpeakerService(
+        lambda speaker, data: speaker.set_device_cable_info(data["cable_info"]),
+        {vol.Required("cable_info"): dict},
+    ),
+    "remove_connected_device": SpeakerService(
+        lambda speaker, data: speaker.remove_device(data["id"]),
+        {vol.Required("id"): cv.string},
     ),
 }
 

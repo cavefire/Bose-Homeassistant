@@ -140,3 +140,139 @@ get_lightbar_animations:
       selector:
         device:
           integration: bose
+
+set_tv_power:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bose
+    power:
+      required: true
+      selector:
+        boolean:
+    peripheral:
+      required: false
+      default: 'TV'
+      selector:
+        text:
+
+set_tv_input:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bose
+    input:
+      required: true
+      selector:
+        select:
+          options:
+            - 'HDMI1'
+            - 'HDMI2'
+            - 'HDMI3'
+            - 'HDMI4'
+            - 'HDMI5'
+            - 'HDMI6'
+
+set_tv_channel:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bose
+    channel:
+      required: true
+      example: '12'
+      selector:
+        text:
+
+change_tv_channel:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bose
+    delta:
+      required: true
+      default: 1
+      selector:
+        number:
+          min: -99
+          max: 99
+          mode: box
+
+launch_tv_app:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bose
+    app:
+      required: true
+      example: 'DEVICE_APP_NETFLIX'
+      selector:
+        text:
+
+get_connected_devices:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bose
+
+set_up_connected_device:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bose
+    device:
+      required: true
+      selector:
+        object:
+
+configure_connected_device:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bose
+    configuration:
+      required: true
+      selector:
+        object:
+
+set_cable_info:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bose
+    cable_info:
+      required: true
+      example: "{'cableProvider': '', 'zipcode': '', 'pin': ''}"
+      selector:
+        object:
+
+remove_connected_device:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bose
+    id:
+      required: true
+      example: 'TV'
+      selector:
+        text:
