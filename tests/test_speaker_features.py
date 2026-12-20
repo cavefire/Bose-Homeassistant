@@ -392,14 +392,50 @@ async def test_hdmi_address_switch() -> None:
     assert entity.is_on is False
 
 
-async def test_video_format_sensor() -> None:
-    """The video format is shown by its resolution."""
-    speaker = RecordingSpeaker(answers={"get_video_format": {"format": "VF_720p"}})
-    entity = BoseVideoFormatSensor(speaker)
+async def test_video_format_comes_from_notifications() -> None:
+    """The format is taken from the notification, never read (issue #150)."""
+    speaker = RecordingSpeaker(("/video/format",))
+    entity = _added(BoseVideoFormatSensor(speaker))
+    entity.async_get_last_sensor_data = _no_last_data
+    await entity.async_added_to_hass()
 
-    await entity.async_update()
+    speaker.notify("/video/format", {"format": "VF_720p"})
 
     assert entity.native_value == "720p"
+    assert entity.available
+    assert entity.writes == 1
+    assert not entity.should_poll
+    assert speaker.calls == []
+
+
+async def test_video_format_is_restored_after_a_restart() -> None:
+    """The last reported format is shown until the speaker reports a new one."""
+    entity = _added(BoseVideoFormatSensor(RecordingSpeaker()))
+
+    async def last_data():
+        return SimpleNamespace(native_value="1080p")
+
+    entity.async_get_last_sensor_data = last_data
+    await entity.async_added_to_hass()
+
+    assert entity.native_value == "1080p"
+
+
+async def test_unknown_restored_video_format_is_ignored() -> None:
+    """A stored value the sensor does not offer is not restored."""
+    entity = _added(BoseVideoFormatSensor(RecordingSpeaker()))
+
+    async def last_data():
+        return SimpleNamespace(native_value="2160p")
+
+    entity.async_get_last_sensor_data = last_data
+    await entity.async_added_to_hass()
+
+    assert entity.native_value is None
+
+
+async def _no_last_data():
+    return None
 
 
 async def test_failed_reads_make_the_new_entities_unavailable() -> None:
@@ -407,14 +443,12 @@ async def test_failed_reads_make_the_new_entities_unavailable() -> None:
     error = TimeoutError("no answer")
     speaker = RecordingSpeaker(
         answers={
-            "get_video_format": error,
             "get_hpd_delay": error,
             "get_physical_address_mode": error,
             "get_update_status": error,
         }
     )
     entities = [
-        BoseVideoFormatSensor(speaker),
         BoseHpdDelayNumber(speaker),
         BosePhysicalAddressSwitch(speaker),
         BoseUpdateEntity(speaker, "1"),
@@ -423,7 +457,7 @@ async def test_failed_reads_make_the_new_entities_unavailable() -> None:
     for entity in entities:
         await entity.async_update()
 
-    assert [entity.available for entity in entities] == [False] * 4
+    assert [entity.available for entity in entities] == [False] * 3
 
 
 ALL_ACTIONS = (

@@ -3,6 +3,7 @@
 from pybose.BoseResponse import Battery, NetworkStatus, NetworkTypeEnum, WifiStatus
 
 from homeassistant.components.sensor import (
+    RestoreSensor,
     SensorDeviceClass,
     SensorEntity,
     SensorStateClass,
@@ -269,33 +270,33 @@ VIDEO_FORMATS = {
 }
 
 
-class BoseVideoFormatSensor(BoseBaseEntity, SensorEntity):
+class BoseVideoFormatSensor(BoseBaseEntity, RestoreSensor):
     """The video format of the soundbar's HDMI output."""
 
     _attr_translation_key = "video_format"
     _attr_icon = "mdi:video"
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = list(VIDEO_FORMATS.values())
+    _attr_should_poll = False
 
     def __init__(self, speaker: BoseSpeaker) -> None:
         """Initialize the sensor."""
         BoseBaseEntity.__init__(self, speaker)
 
+    async def async_added_to_hass(self) -> None:
+        """Restore the last format the speaker reported."""
+        await super().async_added_to_hass()
+        if (
+            self._attr_native_value is None
+            and (last := await self.async_get_last_sensor_data()) is not None
+            and last.native_value in self._attr_options
+        ):
+            self._attr_native_value = last.native_value
+
     def _parse_message(self, data):
-        """Parse the message from the speaker."""
+        """Take the format from the notification sent when it changes."""
         if data.get("header", {}).get("resource") == "/video/format":
-            self._parse_format(data.get("body") or {})
+            self._attr_native_value = VIDEO_FORMATS.get(
+                (data.get("body") or {}).get("format")
+            )
             self.async_write_ha_state()
-
-    def _parse_format(self, data) -> None:
-        """Store the format."""
-        self._attr_available = True
-        self._attr_native_value = VIDEO_FORMATS.get(data.get("format"))
-
-    async def async_update(self) -> None:
-        """Read the video format."""
-        try:
-            self._parse_format(await self.speaker.get_video_format())
-        except Exception:  # noqa: BLE001
-            _LOGGER.debug("Cannot read the video format", exc_info=True)
-            self._attr_available = False
