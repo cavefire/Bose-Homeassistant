@@ -285,6 +285,122 @@ async def test_update_entity_follows_the_progress() -> None:
     assert not entity.in_progress
 
 
+@pytest.mark.parametrize(
+    "status",
+    [
+        "UP_TO_DATE",
+        "CHECKING_FOR_CLOUD_UPDATE",
+        "CHECKING_FOR_LOCAL_UPDATE",
+        "INSTALLATION_PENDING",
+        "CANCEL_INSTALLATION_PENDING",
+        "ERROR",
+    ],
+)
+async def test_waiting_update_is_not_in_progress(status: str) -> None:
+    """An update that is not running can be installed (issue #151)."""
+    speaker = RecordingSpeaker(
+        ("/system/update/status", "/system/update/start"),
+        {
+            "get_update_status": {
+                "availableVersion": "4.0.22-107+bd1201a",
+                "status": status,
+                "percent": 0,
+            }
+        },
+    )
+    entity = BoseUpdateEntity(speaker, "3.0.7-73+860f7e3")
+
+    await entity.async_update()
+
+    assert not entity.in_progress
+    assert entity.update_percentage is None
+    assert entity.latest_version == "4.0.22-107+bd1201a"
+
+
+@pytest.mark.parametrize("status", ["DOWNLOADING", "INSTALLING"])
+async def test_running_update_is_in_progress(status: str) -> None:
+    """A running update is in progress even before it has a percentage."""
+    speaker = RecordingSpeaker(
+        answers={"get_update_status": {"availableVersion": "2", "status": status}}
+    )
+    entity = BoseUpdateEntity(speaker, "1")
+
+    await entity.async_update()
+
+    assert entity.in_progress
+
+
+async def test_unknown_available_version_is_no_update() -> None:
+    """The speaker's placeholder version is not offered as an update."""
+    speaker = RecordingSpeaker(
+        answers={
+            "get_update_status": {
+                "availableVersion": "0.0.0",
+                "status": "CHECKING_FOR_LOCAL_UPDATE",
+            }
+        }
+    )
+    entity = BoseUpdateEntity(speaker, "9.0.0")
+
+    await entity.async_update()
+
+    assert entity.latest_version == "9.0.0"
+
+
+async def test_failed_update_is_logged_once(caplog) -> None:
+    """Polling a failed update does not repeat the warning."""
+    speaker = RecordingSpeaker(
+        answers={"get_update_status": {"status": "ERROR", "errorMessage": "disk full"}}
+    )
+    entity = BoseUpdateEntity(speaker, "1")
+
+    await entity.async_update()
+    await entity.async_update()
+
+    warnings = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert len(warnings) == 1
+    assert "disk full" in warnings[0].getMessage()
+
+
+@pytest.mark.parametrize("available", ["9.0.1", "0.0.0"])
+async def test_installed_version_is_read_after_the_reboot(
+    monkeypatch, available: str
+) -> None:
+    """A finished update is noticed without a notification (issue #151)."""
+    status = {"availableVersion": "9.0.1", "status": "INSTALLING"}
+    speaker = RecordingSpeaker(answers={"get_update_status": status})
+    speaker.values["/system/info"] = {"softwareVersion": "9.0.0"}
+    entity = BoseUpdateEntity(speaker, "9.0.0")
+    entity.hass = object()
+    entity.device_entry = SimpleNamespace(id="device", sw_version="9.0.0")
+    updates = []
+    registry = SimpleNamespace(
+        async_update_device=lambda device_id, **kw: updates.append((device_id, kw))
+    )
+    monkeypatch.setattr("bose.update.dr.async_get", lambda hass: registry)
+
+    await entity.async_update()
+    await entity.async_update()
+    assert entity.in_progress
+    assert updates == []
+
+    speaker.answers["get_update_status"] = ConnectionError()
+    await entity.async_update()
+    assert not entity.available
+
+    speaker.answers["get_update_status"] = {
+        "availableVersion": available,
+        "status": "UP_TO_DATE",
+    }
+    speaker.values["/system/info"] = {"softwareVersion": "9.0.1"}
+    await entity.async_update()
+
+    assert entity.available
+    assert not entity.in_progress
+    assert entity.installed_version == entity.latest_version == "9.0.1"
+    assert updates == [("device", {"sw_version": "9.0.1"})]
+
+
 async def test_update_entity_installs() -> None:
     """Installing starts the update on the speaker."""
     speaker = RecordingSpeaker(("/system/update/status", "/system/update/start"))
