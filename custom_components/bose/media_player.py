@@ -50,6 +50,9 @@ from .entity import BoseBaseEntity
 
 AUDIO_FORMAT_RESOURCE = "/audio/format"
 GROUPING_RESOURCE = "/grouping/activeGroups"
+CHROMECAST_DISCOVERY_TIME = 3  # seconds
+# pychromecast itself retries forever. This leaves time for a few attempts.
+CHROMECAST_CONNECT_TIMEOUT = 30  # seconds
 
 
 @contextmanager
@@ -141,8 +144,6 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
             hass.data[DOMAIN]["media_entities"] = {}
         hass.data[DOMAIN]["media_entities"][system_info.get("guid")] = self
 
-        hass.async_create_task(self._async_setup_chromecast())
-
         self._load_linked_media_players()
 
         self._setup_linked_player_listeners()
@@ -159,6 +160,10 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
                 self._async_options_updated,
             )
         )
+        chromecast_setup = self._config_entry.async_create_background_task(
+            self.hass, self._async_setup_chromecast(), "bose_chromecast_setup"
+        )
+        self.async_on_remove(chromecast_setup.cancel)
 
     def _load_linked_media_players(self) -> None:
         """Load linked media players and source renames from config entry options."""
@@ -946,92 +951,87 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
             except Exception:  # noqa: BLE001
                 _LOGGER.debug("Could not close the Chromecast connection cleanly")
 
-    async def _async_setup_chromecast(self, secondTry=False) -> None:
-        """Set up Chromecast device for media playback."""
+    async def _async_setup_chromecast(self) -> None:
+        """Connect to the speaker's Chromecast, which media playback needs.
+
+        Everything else works without it, so a failure is only logged.
+        """
         if self._speaker_ip is None:
             _LOGGER.warning("No speaker IP available for Chromecast setup")
             return
 
         try:
-            _LOGGER.debug("Discovering Chromecast on %s", self._speaker_ip)
+            if await self._async_connect_chromecast():
+                return
 
-            # Get Home Assistant's shared Zeroconf instance
-            zc = await zeroconf.async_get_instance(self.hass)
+            if not self._config_entry.options.get(CONF_CHROMECAST_AUTO_ENABLE, True):
+                _LOGGER.info(
+                    "Chromecast is not enabled on the BOSE speaker. Without Chromecast enabled, media playback / TTS will not work. Either enable Chromecast manually via the Bose app, or enable automatic Chromecast activation in the integration options."
+                )
+                return
 
-            # Create a simple cast listener to handle discovered devices
-            def cast_listener(uuid, service):
-                """Handle discovered cast device."""
-                if uuid in browser.devices:
-                    device = browser.devices[uuid]
-                    if device.host == self._speaker_ip:
-                        _LOGGER.debug(
-                            "Found matching Chromecast device: %s", device.friendly_name
-                        )
-
-            # Create browser and start discovery using shared Zeroconf instance
-            browser = await self.hass.async_add_executor_job(
-                CastBrowser, SimpleCastListener(cast_listener), zc
+            await self.speaker.set_chromecast(True)
+            if not await self._async_connect_chromecast():
+                _LOGGER.warning(
+                    "No Chromecast device found for Bose speaker after enabling Chromecast"
+                )
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning(
+                "Could not connect to the Chromecast of the Bose speaker at %s, "
+                "media playback and text-to-speech are not available: %s",
+                self._speaker_ip,
+                err,
             )
 
-            await self.hass.async_add_executor_job(browser.start_discovery)
+    async def _async_connect_chromecast(self) -> bool:
+        """Find the speaker's Chromecast and connect, return False if there is none."""
+        _LOGGER.debug("Discovering Chromecast on %s", self._speaker_ip)
 
+        # Get Home Assistant's shared Zeroconf instance
+        zc = await zeroconf.async_get_instance(self.hass)
+        browser = await self.hass.async_add_executor_job(
+            CastBrowser, SimpleCastListener(), zc
+        )
+        await self.hass.async_add_executor_job(browser.start_discovery)
+        try:
             # Wait a bit for discovery to find devices
-            await asyncio.sleep(3)
+            await asyncio.sleep(CHROMECAST_DISCOVERY_TIME)
 
-            # Look for a Chromecast device on the same IP as our Bose speaker
-            chromecast_found = False
-            for uuid, device in browser.devices.items():
-                if device.host == self._speaker_ip:
-                    # Create chromecast instance
-                    self._chromecast_device = await self.hass.async_add_executor_job(
-                        pychromecast.get_chromecast_from_cast_info, device, zc
-                    )
-                    self._media_controller = self._chromecast_device.media_controller
-                    _LOGGER.info(
-                        "Found Chromecast device at %s: %s",
-                        self._speaker_ip,
-                        device.friendly_name,
-                    )
-                    chromecast_found = True
-                    break
+            cast_info = next(
+                (
+                    info
+                    for info in browser.devices.values()
+                    if info.host == self._speaker_ip
+                ),
+                None,
+            )
+            if cast_info is None:
+                _LOGGER.debug("No Chromecast found at %s", self._speaker_ip)
+                return False
 
-            if self._chromecast_device:
-                await self.hass.async_add_executor_job(self._chromecast_device.wait)
-                _LOGGER.debug("Chromecast device connected successfully")
-            elif not chromecast_found:
-                _LOGGER.debug(
-                    "Chromecast device not found for Bose speaker at %s",
-                    self._speaker_ip,
+            _LOGGER.debug(
+                "Found Chromecast at %s: %s", self._speaker_ip, cast_info.friendly_name
+            )
+            device = await self.hass.async_add_executor_job(
+                pychromecast.get_chromecast_from_cast_info, cast_info, zc
+            )
+            try:
+                await self.hass.async_add_executor_job(
+                    device.wait, CHROMECAST_CONNECT_TIMEOUT
                 )
-                auto_enable = self._config_entry.options.get(
-                    CONF_CHROMECAST_AUTO_ENABLE, True
-                )
-                if not secondTry and auto_enable:
-                    await self.speaker.set_chromecast(True)
-                    # Stop discovery before retrying
-                    await self.hass.async_add_executor_job(
-                        discovery.stop_discovery, browser
-                    )
-                    await self._async_setup_chromecast(True)
-                    return
-
-                if not auto_enable:
-                    _LOGGER.debug(
-                        "Chromecast auto-enable is disabled, skipping automatic activation"
-                    )
-                    _LOGGER.info(
-                        "Chromecast is not enabled on the BOSE speaker. Without Chromecast enabled, media playback / TTS will not work. Either enable Chromecast manually via the Bose app, or enable automatic Chromecast activation in the integration options."
-                    )
-                else:
-                    _LOGGER.warning(
-                        "No Chromecast device found for Bose speaker after enabling Chromecast"
-                    )
-
-            # Stop discovery
+            except BaseException:
+                # Its thread would keep trying to connect. This does not block.
+                device.socket_client.disconnect()
+                raise
+        finally:
             await self.hass.async_add_executor_job(discovery.stop_discovery, browser)
 
-        except (ConnectionError, TimeoutError, OSError, AttributeError) as err:
-            _LOGGER.error("Error setting up Chromecast: %s", err)
+        self._chromecast_device = device
+        self._media_controller = device.media_controller
+        _LOGGER.debug("Chromecast device connected successfully")
+        # Playing media is only offered once Chromecast is connected.
+        self.async_write_ha_state()
+        return True
 
     def _get_content_type(self, media_type: MediaType | str, media_url: str) -> str:
         """Determine the appropriate content type for Chromecast."""
