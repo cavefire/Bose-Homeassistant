@@ -27,9 +27,7 @@ async def async_setup_entry(
     """Set up Bose buttons."""
     speaker: BoseSpeaker = hass.data[DOMAIN][config_entry.entry_id]["speaker"]
 
-    presets = (
-        (await speaker.get_product_settings()).get("presets", None).get("presets", [])
-    )
+    presets = await _get_presets(speaker)
 
     entities: list[BoseBaseEntity] = [
         BosePresetbutton(speaker, config_entry, preset, presetNum)
@@ -76,6 +74,16 @@ async def async_setup_entry(
 
     receiver_id = speaker.attach_receiver(parse_message)
     config_entry.async_on_unload(lambda: speaker.detach_receiver(receiver_id))
+
+
+async def _get_presets(speaker: BoseSpeaker) -> dict[str, Preset]:
+    """Return the presets, or none if the speaker refuses its product settings."""
+    try:
+        settings = await speaker.get_product_settings()
+    except Exception:  # noqa: BLE001
+        _LOGGER.debug("Cannot read the presets", exc_info=True)
+        return {}
+    return (settings.get("presets") or {}).get("presets") or {}
 
 
 class BosePresetbutton(BoseBaseEntity, ButtonEntity):
