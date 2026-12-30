@@ -144,6 +144,7 @@ These devices only work with the features that are marked as completed above. So
 ## Troubleshooting
 
 - **Signing in fails:** the setup form shows the reason Bose gave, for example a wrong password or an extra sign-in page. If the reason does not help, please open an issue and include it.
+- **You use Google, Apple or Facebook to sign in to Bose:** the integration cannot use these sign-ins, your Bose account needs a password. To create one, sign out of the Bose app and sign in with your email address instead of the social button. Bose then offers to create a password and emails you a code. Signing in at bose.com does not help, because the website does not show these steps.
 - **The speaker cannot be reached:** Bose speakers have a firewall that only accepts connections from their own subnet and silently drops all others. The speaker may still be discovered, because discovery is often forwarded between networks. If Home Assistant is in another network or VLAN, allowing the connection on your router is not enough. Do one of these instead:
   - Put Home Assistant and the speaker into the same network, or give Home Assistant an additional interface in the speaker's network.
   - Set up source NAT (masquerading) on your router for connections from Home Assistant to the speaker, so that they come from the router's address in the speaker's network. The integration needs TCP port 8082.
