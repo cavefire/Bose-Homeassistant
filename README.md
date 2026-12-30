@@ -144,7 +144,9 @@ These devices only work with the features that are marked as completed above. So
 ## Troubleshooting
 
 - **Signing in fails:** the setup form shows the reason Bose gave, for example a wrong password or an extra sign-in page. If the reason does not help, please open an issue and include it.
-- **The speaker cannot be reached:** some speakers only accept connections from their own network. If Home Assistant is in another network or VLAN, allow the connection on your router or firewall, or put both into the same network.
+- **The speaker cannot be reached:** Bose speakers have a firewall that only accepts connections from their own subnet and silently drops all others. The speaker may still be discovered, because discovery is often forwarded between networks. If Home Assistant is in another network or VLAN, allowing the connection on your router is not enough. Do one of these instead:
+  - Put Home Assistant and the speaker into the same network, or give Home Assistant an additional interface in the speaker's network.
+  - Set up source NAT (masquerading) on your router for connections from Home Assistant to the speaker, so that they come from the router's address in the speaker's network. The integration needs TCP port 8082.
 - **No media playback or text-to-speech:** Chromecast built-in has to be enabled on the speaker, see [Options](#options).
 - **Debug logs:** add the following to `configuration.yaml` and restart Home Assistant:
 

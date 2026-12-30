@@ -3,7 +3,7 @@
     "abort": {
       "already_configured": "El dispositivo ya está configurado",
       "auth_failed": "La autenticación con tu cuenta BOSE ha fallado. Verifica tu dirección de correo electrónico y tu contraseña.",
-      "connect_failed": "No se pudo conectar con el altavoz. Asegúrate de que el altavoz esté encendido, conectado y que la dirección IP sea correcta.",
+      "connect_failed": "No se pudo conectar con el altavoz. Asegúrate de que el altavoz esté encendido, conectado y que la dirección IP sea correcta. Los altavoces Bose solo aceptan conexiones de su propia subred, así que Home Assistant debe estar en la misma red.",
       "info_failed": "Conexión con el dispositivo establecida, pero la obtención de información del altavoz ha fallado. Revisa los registros para más detalles.",
       "no_guid": "Descubrimiento del dispositivo fallido: no se encontró GUID en la información de descubrimiento.",
       "no_sources_available": "No hay fuentes disponibles para configurar. Las fuentes como TV, Optical y Cinch se pueden vincular a otros reproductores multimedia para obtener información de reproducción.",
@@ -12,6 +12,7 @@
       "wrong_account": "La cuenta que ingresaste no coincide con la cuenta utilizada al configurar este dispositivo. Por favor, usa la misma cuenta."
     },
     "error": {
+      "cannot_connect": "No se pudo conectar con el altavoz. Asegúrate de que esté encendido y sea accesible.",
       "auth_failed": "La autenticación con tu cuenta BOSE ha fallado. Verifica tu dirección de correo electrónico y tu contraseña.",
       "login_failed": "No se pudo iniciar sesión en tu cuenta de Bose: {reason}"
     },
@@ -48,6 +49,9 @@
           "mail": "Dirección de correo electrónico de tu cuenta BOSE",
           "password": "Contraseña de tu cuenta BOSE"
         }
+      },
+      "zeroconf_unreachable": {
+        "description": "Se ha descubierto el dispositivo Bose ({name}) en {ip}, pero Home Assistant no puede conectarse a él.\n\nLos altavoces Bose solo aceptan conexiones de su propia subred. Si Home Assistant está en otra red o VLAN, [la sección de solución de problemas]({help_url}) explica qué hacer. Si no, comprueba que el altavoz esté encendido.\n\nEnvía para volver a intentarlo."
       },
       "zeroconf_confirm_local": {
         "description": "Se ha descubierto un dispositivo Bose ({name}) en {ip}. Se puede controlar sin la nube de Bose, así que no hace falta una cuenta de Bose. ¿Quieres configurarlo?"

@@ -3,7 +3,7 @@
     "abort": {
       "already_configured": "Gerät ist bereits konfiguriert",
       "auth_failed": "Authentifizierung mit deinem BOSE‑Konto fehlgeschlagen. Überprüfe deine E‑Mail‑Adresse und dein Passwort.",
-      "connect_failed": "Verbindung zum Lautsprecher fehlgeschlagen. Prüfe, ob der Lautsprecher eingeschaltet und verbunden ist und ob die IP‑Adresse korrekt ist.",
+      "connect_failed": "Verbindung zum Lautsprecher fehlgeschlagen. Prüfe, ob der Lautsprecher eingeschaltet und verbunden ist und ob die IP‑Adresse korrekt ist. Bose‑Lautsprecher nehmen nur Verbindungen aus ihrem eigenen Subnetz an, Home Assistant muss also im selben Netzwerk sein.",
       "info_failed": "Verbindung zum Gerät hergestellt, aber das Abrufen der Lautsprecherinformationen ist fehlgeschlagen. Prüf die Protokolle für mehr Informationen.",
       "no_guid": "Geräteerkennung fehlgeschlagen: Keine GUID in den Erkennungsinformationen gefunden.",
       "no_sources_available": "Keine Quellen zum Konfigurieren verfügbar. Quellen wie TV, Optical und Cinch können mit anderen Media-Playern für Wiedergabeinformationen verknüpft werden.",
@@ -51,6 +51,9 @@
           "mail": "E‑Mail‑Adresse deines BOSE‑Kontos",
           "password": "Passwort deines BOSE‑Kontos"
         }
+      },
+      "zeroconf_unreachable": {
+        "description": "Das Bose‑Gerät ({name}) wurde unter {ip} erkannt, aber Home Assistant kann keine Verbindung herstellen.\n\nBose‑Lautsprecher nehmen nur Verbindungen aus ihrem eigenen Subnetz an. Ist Home Assistant in einem anderen Netzwerk oder VLAN, erklärt [der Abschnitt zur Fehlerbehebung]({help_url}), was zu tun ist. Prüfe sonst, ob der Lautsprecher eingeschaltet ist.\n\nMit Absenden versuchst du es erneut."
       },
       "zeroconf_confirm_local": {
         "description": "Ein Bose‑Gerät ({name}) wurde unter {ip} erkannt. Es kann ohne die Bose‑Cloud gesteuert werden, ein Bose‑Konto ist also nicht nötig. Möchtest du es einrichten?"

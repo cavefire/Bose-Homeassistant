@@ -503,6 +503,48 @@ def _zeroconf_info() -> SimpleNamespace:
     )
 
 
+def _set_reachable(monkeypatch: pytest.MonkeyPatch, reachable: bool) -> None:
+    async def is_reachable(ip: str) -> bool:
+        return reachable
+
+    monkeypatch.setattr(config_flow, "async_is_reachable", is_reachable)
+
+
+async def test_zeroconf_explains_an_unreachable_speaker(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """No account is asked for if the speaker accepts no connection (issue #152)."""
+    monkeypatch.setattr(FakeFlowSpeaker, "connect_error", TimeoutError())
+    _set_reachable(monkeypatch, False)
+    flow = _flow(monkeypatch)
+
+    result = await flow.async_step_zeroconf(_zeroconf_info())
+    assert (result["type"], result["step_id"]) == ("form", "zeroconf_unreachable")
+    assert result["errors"] == {}
+
+    result = await flow.async_step_zeroconf_unreachable({})
+    assert result["step_id"] == "zeroconf_unreachable"
+    assert result["errors"] == {"base": "cannot_connect"}
+
+    # The network was fixed in the meantime.
+    monkeypatch.setattr(FakeFlowSpeaker, "connect_error", None)
+    result = await flow.async_step_zeroconf_unreachable({})
+    assert (result["type"], result["step_id"]) == ("form", "zeroconf_confirm_local")
+
+
+async def test_is_reachable_needs_an_open_port(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Accepting the connection is enough, nothing is sent."""
+    server = await asyncio.start_server(lambda r, w: w.close(), "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    monkeypatch.setattr(config_flow, "SPEAKER_PORT", port)
+
+    assert await config_flow.async_is_reachable("127.0.0.1")
+
+    server.close()
+    await server.wait_closed()
+    assert not await config_flow.async_is_reachable("127.0.0.1")
+
+
 async def test_zeroconf_offers_a_local_setup(monkeypatch: pytest.MonkeyPatch) -> None:
     """A discovered speaker accepting an empty token only needs a confirmation."""
     flow = _flow(monkeypatch)
@@ -524,7 +566,7 @@ async def test_zeroconf_offers_a_local_setup(monkeypatch: pytest.MonkeyPatch) ->
     "error",
     [
         pytest.param(_rejected(401), id="account_required"),
-        pytest.param(OSError("unreachable"), id="unreachable"),
+        pytest.param(TimeoutError(), id="connected_but_silent"),
     ],
 )
 async def test_zeroconf_asks_for_the_account(
@@ -532,6 +574,7 @@ async def test_zeroconf_asks_for_the_account(
 ) -> None:
     """Without local control the discovered speaker offers the account or a static token."""
     monkeypatch.setattr(FakeFlowSpeaker, "connect_error", error)
+    _set_reachable(monkeypatch, True)
     flow = _flow(monkeypatch)
 
     result = await flow.async_step_zeroconf(_zeroconf_info())

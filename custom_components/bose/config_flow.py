@@ -42,6 +42,7 @@ from .const import (
 CONNECT_TIMEOUT = 15
 
 BOSE_SERVICE_TYPE = "_bose-passport._tcp.local."
+SPEAKER_PORT = 8082
 
 
 async def async_fetch_speaker_info(auth: BoseAuth, ip: str) -> tuple[str, dict]:
@@ -58,6 +59,21 @@ async def async_fetch_speaker_info(auth: BoseAuth, ip: str) -> tuple[str, dict]:
                 await speaker.disconnect()
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Could not close the connection to %s cleanly", ip)
+
+
+async def async_is_reachable(ip: str) -> bool:
+    """Return whether the speaker accepts connections from here at all.
+
+    Its firewall silently drops connections from outside its own subnet, while
+    discovery may still work across networks (issue #152).
+    """
+    try:
+        async with asyncio.timeout(5):
+            _, writer = await asyncio.open_connection(ip, SPEAKER_PORT)
+    except OSError:  # includes TimeoutError
+        return False
+    writer.close()
+    return True
 
 
 async def async_probe_local_control(ip: str) -> tuple[str, dict] | None:
@@ -108,6 +124,9 @@ class InvalidStaticTokenError(Exception):
     """The text is not token JSON with a usable access token."""
 
 
+TROUBLESHOOTING_URL = (
+    "https://github.com/cavefire/Bose-Homeassistant#troubleshooting"
+)
 STATIC_TOKEN_HELP_URL = "https://github.com/cavefire/pybose/wiki/Using-a-static-token-to-stop-the-cloud-need"
 # Links in the analytics consent text. Hassfest refuses URLs inside strings.
 ANALYTICS_PLACEHOLDERS = {
@@ -754,21 +773,47 @@ class BoseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         }
 
         self.context["title_placeholders"] = {"name": self._discovered_device["name"]}
+        return await self._async_probe_zeroconf()
 
+    async def _async_probe_zeroconf(
+        self, errors: dict[str, str] | None = None
+    ) -> ConfigFlowResult:
+        """Continue with what the discovered speaker needs to be controlled.
+
+        The errors are shown if it still cannot be reached.
+        """
+        if TYPE_CHECKING:
+            assert self._discovered_device is not None
+
+        ip = self._discovered_device["ip"]
         try:
-            self._local_identity = await async_probe_local_control(discovery_info.host)
+            self._local_identity = await async_probe_local_control(ip)
         except Exception:  # noqa: BLE001
-            # Asking for the account still lets the user set it up.
             _LOGGER.debug(
-                "Could not check whether %s accepts an empty token",
-                discovery_info.host,
-                exc_info=True,
+                "Could not check whether %s accepts an empty token", ip, exc_info=True
             )
+            if not await async_is_reachable(ip):
+                return self.async_show_form(
+                    step_id="zeroconf_unreachable",
+                    errors=errors or {},
+                    description_placeholders={
+                        "name": self._discovered_device["name"],
+                        "ip": ip,
+                        "help_url": TROUBLESHOOTING_URL,
+                    },
+                )
+            # Asking for the account still lets the user set it up.
         if self._local_identity is not None:
             return await self.async_step_zeroconf_confirm_local()
 
-        self._account_ip = discovery_info.host
+        self._account_ip = ip
         return await self.async_step_auth_method()
+
+    async def async_step_zeroconf_unreachable(
+        self, user_input=None
+    ) -> ConfigFlowResult:
+        """Try again to reach a discovered speaker."""
+        return await self._async_probe_zeroconf({"base": "cannot_connect"})
 
     async def async_step_zeroconf_confirm_local(
         self, user_input=None

@@ -3,7 +3,7 @@
         "abort": {
             "already_configured": "Device is already configured",
             "auth_failed": "Authentication with your BOSE account failed. Please check your email address and password.",
-            "connect_failed": "Failed to connect to the speaker. Make sure the speaker is powered on, connected, and that the IP address is correct.",
+            "connect_failed": "Failed to connect to the speaker. Make sure the speaker is powered on, connected, and that the IP address is correct. Bose speakers only accept connections from their own subnet, so Home Assistant has to be in the same network.",
             "info_failed": "Connection to the device established, but retrieving speaker information failed. Check the logs for more details.",
             "no_guid": "Device discovery failed: no GUID found in discovery information.",
             "no_sources_available": "No sources available to configure. Sources like TV, Optical, and Cinch can be linked to other media players for playback information.",
@@ -85,6 +85,9 @@
                     "mail": "Email address of your BOSE account",
                     "password": "Password of your BOSE account"
                 }
+            },
+            "zeroconf_unreachable": {
+                "description": "The Bose device ({name}) was discovered at {ip}, but Home Assistant cannot connect to it.\n\nBose speakers only accept connections from their own subnet. If Home Assistant is in another network or VLAN, [the troubleshooting section]({help_url}) explains what to do. Otherwise make sure the speaker is powered on.\n\nSubmit to try again."
             },
             "zeroconf_confirm_local": {
                 "description": "A Bose device ({name}) was discovered at {ip}. It can be controlled without the Bose cloud, so no Bose account is needed. Do you want to set it up?"
