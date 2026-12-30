@@ -341,6 +341,9 @@
     "not_in_group": {
       "message": "Entity {entity_id} is not in a group"
     },
+    "grouping_failed": {
+      "message": "The speaker refused to change the group: {error}"
+    },
     "master_not_found": {
       "message": "Master entity {entity_id} not found"
     },

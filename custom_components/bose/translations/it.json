@@ -295,6 +295,9 @@
     "not_in_group": {
       "message": "L'entità {entity_id} non fa parte di nessun gruppo."
     },
+    "grouping_failed": {
+      "message": "Il diffusore ha rifiutato la modifica del gruppo: {error}"
+    },
     "master_not_found": {
       "message": "Entità master {entity_id} non trovata."
     },

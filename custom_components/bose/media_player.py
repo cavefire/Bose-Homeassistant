@@ -1,7 +1,8 @@
 """Support for Bose media player."""
 
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from pybose.BoseResponse import (
@@ -12,7 +13,11 @@ from pybose.BoseResponse import (
     ContentNowPlaying,
     SystemInfo,
 )
-from pybose.BoseSpeaker import BoseFunctionNotSupportedException, BoseSpeaker
+from pybose.BoseSpeaker import (
+    BoseFunctionNotSupportedException,
+    BoseRequestException,
+    BoseSpeaker,
+)
 import pychromecast
 from pychromecast import discovery
 from pychromecast.discovery import CastBrowser, SimpleCastListener
@@ -28,7 +33,7 @@ from homeassistant.components.media_player import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 import homeassistant.helpers.entity_registry as er
@@ -44,6 +49,20 @@ from .coordinator import BoseCoordinator
 from .entity import BoseBaseEntity
 
 AUDIO_FORMAT_RESOURCE = "/audio/format"
+GROUPING_RESOURCE = "/grouping/activeGroups"
+
+
+@contextmanager
+def _grouping_errors() -> Iterator[None]:
+    """Show a refused group change to the user instead of a traceback."""
+    try:
+        yield
+    except BoseRequestException as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="grouping_failed",
+            translation_placeholders={"error": err.message},
+        ) from err
 
 
 async def async_setup_entry(
@@ -64,6 +83,9 @@ async def async_setup_entry(
 
 class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
     """Representation of a Bose speaker as a media player."""
+
+    # The entity of the group's master, None if it is not set up in Home Assistant.
+    _group_master: str | None = None
 
     def __init__(
         self,
@@ -286,7 +308,7 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
             self._parse_now_playing(ContentNowPlaying(body))
         elif resource == AUDIO_FORMAT_RESOURCE:
             self._parse_audio_format(body)
-        elif resource == "/grouping/activeGroups":
+        elif resource == GROUPING_RESOURCE:
             self._parse_grouping(body)
         elif resource == "/bluetooth/sink/list":
             self._parse_bluetooth_sink_list(BluetoothSinkList(body))
@@ -307,11 +329,19 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
 
         active_group = active_groups[0]
 
+        # A product that left stays listed, marked as such (issue #146).
+        left = {
+            product.get("productId")
+            for product in active_group.get("productStates") or []
+            if product.get("status") in ("EXITING", "EXITED")
+        }
         guids = [
-            product.get("productId", None) for product in active_group.get("products")
+            product.get("productId")
+            for product in active_group.get("products") or []
+            if product.get("productId") not in left
         ]
 
-        if len(guids) == 0:
+        if len(guids) == 0 or self._device_id in left:
             self._attr_group_members = []
             self._active_group_id = None
             return
@@ -320,9 +350,11 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
             key=lambda guid: guid == active_group.get("groupMasterId"), reverse=True
         )
 
-        entity_ids = [
-            self.hass.data[DOMAIN]["media_entities"][guid].entity_id for guid in guids
-        ]
+        # The group may include speakers that are not set up in Home Assistant.
+        entities = self.hass.data[DOMAIN]["media_entities"]
+        entity_ids = [entities[guid].entity_id for guid in guids if guid in entities]
+        master = entities.get(active_group.get("groupMasterId"))
+        self._group_master = master.entity_id if master else None
 
         self._attr_group_members = entity_ids
         self._active_group_id = active_group.get("activeGroupId")
@@ -358,9 +390,16 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
                     self._attr_state = MediaPlayerState.PLAYING
                 case "PAUSED":
                     self._attr_state = MediaPlayerState.PAUSED
-                case "BUFFERING":
+                case "BUFFERING" | "CONNECTING":
                     self._attr_state = MediaPlayerState.BUFFERING
-                case "STOPPED" | None:
+                case (
+                    "STOPPED"
+                    | "CONNECTED"
+                    | "DISCOVERABLE"
+                    | "DISCONNECTED"
+                    | "ERROR"
+                    | None
+                ):
                     if self._is_on:
                         self._attr_state = MediaPlayerState.IDLE
                     else:
@@ -635,8 +674,9 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
                 if "AUX" not in self._attr_source_list:
                     self._attr_source_list.append("AUX")
 
-        active_groups = await self.coordinator.get_active_groups()
-        self._parse_grouping({"activeGroups": active_groups})
+        if self.speaker.has_capability(GROUPING_RESOURCE):
+            active_groups = await self.coordinator.get_active_groups()
+            self._parse_grouping({"activeGroups": active_groups})
 
         if self._has_linked_media_player():
             linked_entity_id = self._linked_media_players.get(self._attr_source)
@@ -1041,8 +1081,16 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
 
     async def async_join_players(self, group_members: list[str]) -> None:
         """Join `group_members` as a player group with the current player."""
+        new_members = [
+            entity_id
+            for entity_id in group_members
+            if entity_id != self.entity_id and entity_id not in self._attr_group_members
+        ]
+        if not new_members:
+            return
+
         registry = er.async_get(self.hass)
-        entities = [registry.async_get(entity_id) for entity_id in group_members]
+        entities = [registry.async_get(entity_id) for entity_id in new_members]
 
         guids = [
             self.hass.data[DOMAIN][entity.config_entry_id]
@@ -1052,9 +1100,7 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
         ]
 
         if self._active_group_id is not None:
-            master_id = (
-                self._attr_group_members[0] if self._attr_group_members else None
-            )
+            master_id = self._group_master
 
             if master_id is not None and master_id != self.entity_id:
                 _LOGGER.warning(
@@ -1065,12 +1111,15 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
                 master: BoseSpeaker = self.hass.data[DOMAIN][
                     registry.async_get(master_id).config_entry_id
                 ]["speaker"]
-                await master.add_to_active_group(self._active_group_id, guids)
+                with _grouping_errors():
+                    await master.add_to_active_group(self._active_group_id, guids)
                 return
 
-            await self.speaker.add_to_active_group(self._active_group_id, guids)
+            with _grouping_errors():
+                await self.speaker.add_to_active_group(self._active_group_id, guids)
         else:
-            await self.speaker.set_active_group(guids)
+            with _grouping_errors():
+                await self.speaker.set_active_group(guids)
         self.async_write_ha_state()
 
     async def async_unjoin_player(self) -> None:
@@ -1083,30 +1132,37 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
                 translation_placeholders={"entity_id": self.entity_id},
             )
 
-        master_entity_id = self._attr_group_members[0]
+        master_entity_id = self._group_master
 
         if self.entity_id == master_entity_id:
-            await self.speaker.stop_active_groups()
+            with _grouping_errors():
+                await self.speaker.stop_active_groups()
         elif self._active_group_id is not None and self.speaker.has_capability(
             "/grouping/activeGroups/leave"
         ):
             # Leaving needs no master, so it also works while the master is
             # offline or belongs to another config entry.
-            await self.speaker.leave_active_group(self._active_group_id)
+            with _grouping_errors():
+                await self.speaker.leave_active_group(self._active_group_id)
         else:
-            master_entity = er.async_get(self.hass).async_get(master_entity_id)
+            master_entity = (
+                er.async_get(self.hass).async_get(master_entity_id)
+                if master_entity_id
+                else None
+            )
             if master_entity is None:
                 raise ServiceValidationError(
                     translation_domain=DOMAIN,
                     translation_key="master_not_found",
-                    translation_placeholders={"entity_id": master_entity_id},
+                    translation_placeholders={"entity_id": master_entity_id or "?"},
                 )
             master_speaker = self.hass.data[DOMAIN][master_entity.config_entry_id][
                 "speaker"
             ]
-            await master_speaker.remove_from_active_group(
-                self._active_group_id, [self._device_id]
-            )
+            with _grouping_errors():
+                await master_speaker.remove_from_active_group(
+                    self._active_group_id, [self._device_id]
+                )
 
     def _has_linked_media_player(self) -> bool:
         """Check if current source has a linked media player."""
@@ -1178,9 +1234,10 @@ class BoseMediaPlayer(BoseBaseEntity, MediaPlayerEntity):
             | MediaPlayerEntityFeature.VOLUME_SET
             | MediaPlayerEntityFeature.VOLUME_STEP
             | MediaPlayerEntityFeature.VOLUME_MUTE
-            | MediaPlayerEntityFeature.GROUPING
             | MediaPlayerEntityFeature.SELECT_SOURCE
         )
+        if self.speaker.has_capability(GROUPING_RESOURCE):
+            base_features |= MediaPlayerEntityFeature.GROUPING
 
         if not now:
             return base_features

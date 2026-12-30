@@ -12,11 +12,15 @@ from bose.select import BoseMountOrientationSelect, BoseUpmixerSelect
 from bose.sensor import BoseVideoFormatSensor
 from bose.switch import BosePhysicalAddressSwitch
 from bose.update import BoseUpdateEntity
-from pybose.BoseSpeaker import BoseFunctionNotSupportedException
+from pybose.BoseSpeaker import BoseFunctionNotSupportedException, BoseRequestException
 import pytest
 
+from homeassistant.components.media_player import (
+    MediaPlayerEntityFeature,
+    MediaPlayerState,
+)
 from homeassistant.core import SupportsResponse
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .conftest import FakeHass, FakeSpeaker
 
@@ -679,3 +683,166 @@ async def test_unjoin_leaves_the_group_without_the_master() -> None:
     await player.async_unjoin_player()
 
     assert speaker.calls == [("leave_active_group", ("group-1",), {})]
+
+
+# Grouping
+
+GROUPING = "/grouping/activeGroups"
+
+
+class _Registry:
+    """Entity registry in which every entity has a config entry of its name."""
+
+    def async_get(self, entity_id: str) -> SimpleNamespace:
+        """Return the entry, e.g. media_player.b belongs to config entry b."""
+        return SimpleNamespace(config_entry_id=entity_id.split(".")[1])
+
+
+@pytest.fixture
+def players(monkeypatch) -> dict[str, BoseMediaPlayer]:
+    """Three speakers in Home Assistant: a, b and c."""
+    hass = FakeHass()
+    domain = hass.data[DOMAIN] = {"media_entities": {}}
+    result = {}
+    for guid in ("a", "b", "c"):
+        player = _player(RecordingSpeaker((GROUPING, f"{GROUPING}/leave")))
+        player.hass = hass
+        player.entity_id = f"media_player.{guid}"
+        player._device_id = guid  # noqa: SLF001
+        player._attr_group_members = []  # noqa: SLF001
+        player._active_group_id = None  # noqa: SLF001
+        domain["media_entities"][guid] = player
+        domain[guid] = {"system_info": {"guid": guid}, "speaker": player.speaker}
+        result[guid] = player
+    monkeypatch.setattr("bose.media_player.er.async_get", lambda hass: _Registry())
+    return result
+
+
+def _group(*members: str, master: str = "a", **states: str) -> dict:
+    return {
+        "activeGroups": [
+            {
+                "activeGroupId": "group-1",
+                "groupMasterId": master,
+                "products": [{"productId": guid} for guid in members],
+                "productStates": [
+                    {"productId": guid, "status": status}
+                    for guid, status in states.items()
+                ],
+            }
+        ]
+    }
+
+
+@pytest.mark.parametrize("status", ["EXITING", "EXITED"])
+def test_a_speaker_that_left_is_no_group_member(players, status: str) -> None:
+    """The speaker still lists products that left the group."""
+    group = _group("b", "c", "a", a="MASTER", b="JOINED", c=status)
+
+    for player in players.values():
+        player._parse_grouping(group)  # noqa: SLF001
+
+    assert players["a"].group_members == ["media_player.a", "media_player.b"]
+    assert players["b"].group_members == ["media_player.a", "media_player.b"]
+    assert players["c"].group_members == []
+
+
+async def test_join_without_new_members_sends_nothing(players) -> None:
+    """The dialog joins the remaining speakers before it removes the others."""
+    players["a"]._parse_grouping(_group("a", "b", "c"))  # noqa: SLF001
+
+    await players["a"].async_join_players(["media_player.a", "media_player.b"])
+    await players["a"].async_join_players([])
+
+    assert players["a"].speaker.calls == []
+
+
+async def test_join_adds_only_the_new_members(players) -> None:
+    """Speakers already in the group are not added again, ones that left are."""
+    players["a"]._parse_grouping(  # noqa: SLF001
+        _group("a", "b", "c", c="EXITED")
+    )
+
+    await players["a"].async_join_players(["media_player.b", "media_player.c"])
+
+    assert players["a"].speaker.calls == [("add_to_active_group", ("group-1", ["c"]), {})]
+
+
+async def test_new_group_does_not_list_the_speaker_twice(players) -> None:
+    """pybose adds the speaker itself."""
+    await players["a"].async_join_players(["media_player.a", "media_player.b"])
+
+    assert players["a"].speaker.calls == [("set_active_group", (["b"],), {})]
+
+
+async def test_join_on_a_member_runs_on_the_master(players) -> None:
+    """Only the master can add speakers."""
+    players["b"]._parse_grouping(_group("a", "b"))  # noqa: SLF001
+
+    await players["b"].async_join_players(["media_player.c"])
+
+    assert players["b"].speaker.calls == []
+    assert players["a"].speaker.calls == [("add_to_active_group", ("group-1", ["c"]), {})]
+
+
+async def test_unjoin_of_the_master_ends_the_group(players) -> None:
+    """Without its master there is no group."""
+    players["a"]._parse_grouping(_group("a", "b"))  # noqa: SLF001
+
+    await players["a"].async_unjoin_player()
+
+    assert players["a"].speaker.calls == [("stop_active_groups", (), {})]
+
+
+async def test_member_of_an_unknown_master_only_leaves(players) -> None:
+    """A master outside Home Assistant is no error, and its group stays."""
+    players["b"]._parse_grouping(_group("x", "b", "c", master="x"))  # noqa: SLF001
+    assert players["b"].group_members == ["media_player.b", "media_player.c"]
+
+    await players["b"].async_unjoin_player()
+
+    assert players["b"].speaker.calls == [("leave_active_group", ("group-1",), {})]
+
+
+async def test_refused_group_change_is_shown(players) -> None:
+    """The reason the speaker gives reaches the user."""
+    players["a"].speaker.answers["set_active_group"] = BoseRequestException(
+        "POST", GROUPING, {}, 500, 17, "Not possible"
+    )
+
+    with pytest.raises(HomeAssistantError) as err:
+        await players["a"].async_join_players(["media_player.b"])
+
+    assert err.value.translation_key == "grouping_failed"
+    assert err.value.translation_placeholders == {"error": "Not possible"}
+
+
+def test_grouping_is_offered_only_if_supported() -> None:
+    """A speaker without grouping cannot be grouped."""
+    for capabilities, expected in (((GROUPING,), True), ((), False)):
+        player = _player(RecordingSpeaker(capabilities))
+        player._now_playing_result = {}  # noqa: SLF001
+        offered = MediaPlayerEntityFeature.GROUPING in player.supported_features
+        assert offered is expected
+
+
+@pytest.mark.parametrize(
+    ("status", "state"),
+    [
+        ("CONNECTING", MediaPlayerState.BUFFERING),
+        ("CONNECTED", MediaPlayerState.IDLE),
+        ("DISCOVERABLE", MediaPlayerState.IDLE),
+        ("DISCONNECTED", MediaPlayerState.IDLE),
+        ("ERROR", MediaPlayerState.IDLE),
+    ],
+)
+def test_every_playback_status_is_known(caplog, status: str, state) -> None:
+    """The rarer statuses are no reason for a warning."""
+    player = _player(RecordingSpeaker())
+    player._is_on = True  # noqa: SLF001
+    player._available_sources = {}  # noqa: SLF001
+    player._linked_media_players = {}  # noqa: SLF001
+    player._parse_now_playing({"state": {"status": status}})  # noqa: SLF001
+
+    assert player.state == state
+    assert caplog.records == []

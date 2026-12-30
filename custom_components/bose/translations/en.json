@@ -369,6 +369,9 @@
         "connection_error": {
             "message": "Connection error during operation: {error}"
         },
+        "grouping_failed": {
+            "message": "The speaker refused to change the group: {error}"
+        },
         "master_not_found": {
             "message": "Master entity {entity_id} not found"
         },

@@ -295,6 +295,9 @@
     "not_in_group": {
       "message": "La entidad {entity_id} no forma parte de ningún grupo."
     },
+    "grouping_failed": {
+      "message": "El altavoz rechazó el cambio del grupo: {error}"
+    },
     "master_not_found": {
       "message": "No se encontró la entidad maestra {entity_id}."
     },

@@ -335,6 +335,9 @@
     "not_in_group": {
       "message": "Entität {entity_id} ist keiner Gruppe zugeordnet."
     },
+    "grouping_failed": {
+      "message": "Der Lautsprecher hat die Änderung der Gruppe abgelehnt: {error}"
+    },
     "master_not_found": {
       "message": "Haupt‑Entität {entity_id} nicht gefunden."
     },
